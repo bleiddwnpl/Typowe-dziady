@@ -175,7 +175,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             <MatchesTab activeLg={activeLg} leaguePolls={leaguePolls} pollOptions={pollOptions} pollVotes={pollVotes}
               userId={user.id} onVote={actions.castVote} upcoming={upcoming} finished={finished}
               tips={tips} tipStats={tipStats} profiles={profiles} myTip={myTip} onTip={actions.placeTip}
-              onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} />
+              onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} allMatches={matches} />
           )}
           {tab === "leaderboard" && (
             <LeaderboardTab scope={lbScope} onScope={setLbScope} activeLg={activeLg} userId={user.id} tips={tips}
