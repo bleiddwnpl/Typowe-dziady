@@ -353,6 +353,20 @@ export function buildGroupRecords(profiles, statsById) {
 // ── ZMIANY POZYCJI W TABELI ───────────────────────────────────────────────────
 // Miejsce przed ostatnią w pełni rozegraną kolejką kontra miejsce teraz.
 // Ten sam wynik = to samo miejsce. Zwraca null po pierwszej kolejce sezonu.
+// Miejsca graczy po meczach o podanych id (remis punktowy = to samo miejsce)
+function positionsAfter(profiles, tips, ids) {
+  const set = new Set(ids);
+  const pts = Object.fromEntries(profiles.map(p => [p.id,
+    tips.filter(t => t.user_id === p.id && set.has(t.match_id)).reduce((s, t) => s + (t.points || 0), 0)]));
+  const vals = Object.values(pts);
+  return Object.fromEntries(profiles.map(p => [p.id, 1 + vals.filter(v => v > pts[p.id]).length]));
+}
+const changesBetween = (profiles, tips, beforeIds, nowIds) => {
+  const before = positionsAfter(profiles, tips, beforeIds), now = positionsAfter(profiles, tips, nowIds);
+  return Object.fromEntries(profiles.map(p => [p.id, before[p.id] - now[p.id]]));
+};
+
+// Tabela ligi: zmiana miejsc po ostatniej zakończonej kolejce
 export function buildRankChanges(profiles, tips, leagueMatches) {
   const latest = latestCompletedRound(leagueMatches);
   if (!latest) return null;
@@ -360,20 +374,26 @@ export function buildRankChanges(profiles, tips, leagueMatches) {
   const roundIds = new Set(latest.ms.map(m => m.id));
   const beforeIds = finishedIds.filter(id => !roundIds.has(id));
   if (beforeIds.length === 0) return null;
+  return { round: latest.round, label: `po: ${latest.round}`, changes: changesBetween(profiles, tips, beforeIds, finishedIds) };
+}
 
-  const positions = ids => {
-    const set = new Set(ids);
-    const pts = Object.fromEntries(profiles.map(p => [p.id,
-      tips.filter(t => t.user_id === p.id && set.has(t.match_id)).reduce((s, t) => s + (t.points || 0), 0)]));
-    const vals = Object.values(pts);
-    return Object.fromEntries(profiles.map(p => [p.id, 1 + vals.filter(v => v > pts[p.id]).length]));
-  };
-  const before = positions(beforeIds);
-  const now = positions(finishedIds);
-  return {
-    round: latest.round,
-    changes: Object.fromEntries(profiles.map(p => [p.id, before[p.id] - now[p.id]])),
-  };
+// Tabela ogólna (wszystkie ligi mają różne kolejki): zmiana miejsc w ostatnich dniach
+export function buildRankChangesSince(profiles, tips, matches, days = 7, todayIso = warsawNowKey().slice(0, 10)) {
+  const cutoff = addDays(todayIso, -days);
+  const finished = matches.filter(m => m.status === "finished");
+  const beforeIds = finished.filter(m => m.match_date < cutoff).map(m => m.id);
+  if (beforeIds.length === 0 || beforeIds.length === finished.length) return null;
+  return { label: `w ostatnich ${days} dniach`, changes: changesBetween(profiles, tips, beforeIds, finished.map(m => m.id)) };
+}
+
+// Gwiazdki we wszystkich ligach razem (kolejki liczone osobno w każdej lidze)
+export function buildAllRoundStars(profiles, tips, matches, leagues) {
+  const out = {};
+  leagues.forEach(l => {
+    const stars = buildRoundStars(profiles, tips, matches.filter(m => m.league_id === l.id && m.status === "finished"));
+    Object.entries(stars).forEach(([id, n]) => { out[id] = (out[id] || 0) + n; });
+  });
+  return out;
 }
 
 // ── TEKSTY ────────────────────────────────────────────────────────────────────
@@ -382,6 +402,23 @@ export const plural = (n, one, few, many) => {
   if (n === 1) return one;
   const d = n % 10, dd = n % 100;
   return d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many;
+};
+
+// Nagłówki listy meczów: „Dziś · sobota 28.11”, „28–30 listopada”
+const MONTHS_GEN = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
+const WEEKDAYS = ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"];
+export const dayLabel = (iso, todayIso = warsawNowKey().slice(0, 10)) => {
+  const wd = WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+  const base = `${wd} ${formatDate(iso)}`;
+  if (iso === todayIso) return `Dziś · ${base}`;
+  if (iso === addDays(todayIso, 1)) return `Jutro · ${base}`;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+};
+export const dateRangeLabel = (a, b) => {
+  const [, ma, da] = a.split("-").map(Number), [, mb, db] = b.split("-").map(Number);
+  if (a === b) return `${da} ${MONTHS_GEN[ma - 1]}`;
+  if (ma === mb) return `${da}–${db} ${MONTHS_GEN[ma - 1]}`;
+  return `${da} ${MONTHS_GEN[ma - 1]} – ${db} ${MONTHS_GEN[mb - 1]}`;
 };
 
 // „2026-09-27” → „27.09”
