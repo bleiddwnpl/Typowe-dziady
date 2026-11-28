@@ -329,15 +329,15 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
   return (
     <div style={outer}>
       <div style={{ borderRadius: split ? 22 : 24, overflow: "hidden", background: ft.bgDark }}>
-        <div style={{ position: "relative", height: 96, overflow: "hidden" }}>
+        <div style={{ position: "relative", height: 160, overflow: "hidden" }}>
           {split ? <SplitPhotos homeFt={homeFt} awayFt={awayFt} /> : (
             <div style={{ position: "absolute", inset: 0, backgroundImage: `url('${photoFt.photo}')`, backgroundSize: "cover", backgroundPosition: "center",
               filter: neutral ? "brightness(0.42) grayscale(1)" : "brightness(0.45) saturate(1.3)", transition: "filter 0.4s" }} />
           )}
           <div style={{ position: "absolute", inset: 0, background: split
             ? `linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(10,10,10,0.55) 60%, ${ft.bgDark} 100%)`
-            : `linear-gradient(180deg, rgba(${ft.colorRgb},${neutral ? 0.03 : 0.15}) 0%, rgba(var(--bg-rgb),0.55) 55%, ${ft.bgDark} 100%)` }} />
-          <div style={{ position: "absolute", top: "50%", left: 14, right: 14, transform: "translateY(-50%)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            : `linear-gradient(180deg, rgba(${ft.colorRgb},${neutral ? 0.03 : 0.12}) 0%, rgba(var(--bg-rgb),0.3) 50%, ${ft.bgDark} 100%)` }} />
+          <div style={{ position: "absolute", bottom: 12, left: 14, right: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} />
             <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 0.5, color: "rgba(var(--ink-rgb),0.9)", textShadow: "0 1px 8px rgba(0,0,0,0.8)" }}>{match.match_time?.slice(0, 5)}</span>
