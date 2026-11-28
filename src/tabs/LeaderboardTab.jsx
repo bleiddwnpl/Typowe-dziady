@@ -14,7 +14,7 @@ const ROWS = [
 ];
 
 // Porównanie: wybrany gracz kontra Ty (albo same Twoje liczby po kliknięciu siebie)
-function CompareSheet({ other, me, finished, tips, onClose }) {
+function CompareSheet({ other, me, finished, tips, scopeText, onClose }) {
   useSheetClose(onClose);
   const isSelf = other.id === me?.id;
   const a = useMemo(() => buildPlayerStats(other.id, tips, finished), [other.id, tips, finished]);
@@ -41,7 +41,7 @@ function CompareSheet({ other, me, finished, tips, onClose }) {
               <ClubAvatar favoriteTeam={other.favorite_team} name={other.name} size={38} />
               <div>
                 <div className="mtt" style={{ marginBottom: 0 }}>Twoje statystyki</div>
-                <div className="mst" style={{ marginBottom: 0 }}>{a.settled} {plural(a.settled, "rozstrzygnięty typ", "rozstrzygnięte typy", "rozstrzygniętych typów")} w tej lidze</div>
+                <div className="mst" style={{ marginBottom: 0 }}>{a.settled} {plural(a.settled, "rozstrzygnięty typ", "rozstrzygnięte typy", "rozstrzygniętych typów")} {scopeText}</div>
               </div>
             </div>
             {rows.map(r => (
@@ -89,18 +89,25 @@ function Delta({ d }) {
 }
 
 // ── ZAKŁADKA TABELA — jak tablica wyników ─────────────────────────────────────
-export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, activeLg, finished, tips }) {
+export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, activeLg, finished, tips, scope, onScope }) {
   const [selected, setSelected] = useState(null);
   const me = lb.find(u => u.id === userId);
   const open = u => setSelected(u);
+  const all = scope === "all";
 
   return (
     <>
-      <div className="sh">Klasyfikacja — {activeLg?.flag} {activeLg?.name}</div>
+      {/* Przełącznik: tabela ogólna (główne nagrody) albo wybrana liga */}
+      <div className="lb-scope" role="tablist">
+        <button role="tab" aria-selected={all} className={all ? "on" : ""} onClick={() => onScope("all")}>Wszystkie ligi</button>
+        <button role="tab" aria-selected={!all} className={!all ? "on" : ""} onClick={() => onScope("league")}>{activeLg?.name || "Liga"}</button>
+      </div>
+      <div className="sh">{all ? "Klasyfikacja ogólna" : `Klasyfikacja — ${activeLg?.name || ""}`}</div>
       {lb.length === 0 && <div className="empty"><div className="ei">🏆</div><div className="et">Brak uczestników</div></div>}
       {lb.length > 0 && (
-        <div style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.35)", margin: "-4px 2px 8px" }}>
-          {rankChanges ? `Zmiany pozycji po: ${rankChanges.round} · ` : ""}Dotknij gracza, żeby porównać się z nim
+        <div style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.5)", margin: "-4px 2px 8px" }}>
+          {all ? "Suma punktów ze wszystkich lig — o to gramy o główne nagrody · " : ""}
+          {rankChanges ? `Zmiany pozycji ${rankChanges.label} · ` : ""}Dotknij gracza, żeby porównać się z nim
         </div>
       )}
 
@@ -130,7 +137,7 @@ export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, ac
         ))}
       </div>
 
-      {selected && <CompareSheet other={selected} me={me} finished={finished} tips={tips} onClose={() => setSelected(null)} />}
+      {selected && <CompareSheet other={selected} me={me} finished={finished} tips={tips} scopeText={all ? "we wszystkich ligach" : "w tej lidze"} onClose={() => setSelected(null)} />}
     </>
   );
 }
