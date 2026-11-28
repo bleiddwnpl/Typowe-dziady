@@ -84,6 +84,14 @@ body { background:var(--bg); font-family:'Inter',sans-serif; }
 .tm.r .tn { text-align:right; }
 .vs-sep { flex-shrink:0; text-align:center; }
 .vs-time { font-family:'Bebas Neue',sans-serif; font-size:18px; color:rgba(var(--ink-rgb),0.8); letter-spacing:0.5px; }
+/* Dziad miesiąca — ogłoszenie na początku miesiąca */
+.dz-card { border-radius:var(--r-lg); overflow:hidden; border:1px solid rgba(245,208,169,0.35); background:linear-gradient(160deg, rgba(245,208,169,0.13), rgba(var(--ink-rgb),0.02) 55%); margin-bottom:14px; }
+.dz-win { display:flex; align-items:center; gap:14px; padding:14px 16px; }
+.dz-big { font-size:44px; line-height:1; flex-shrink:0; }
+.dz-name { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:1px; color:#f5d0a9; line-height:1.05; text-transform:uppercase; }
+.dz-name .lbme { font-family:'Inter',sans-serif; text-transform:none; vertical-align:middle; }
+.dz-det { font-size:12.5px; color:rgba(var(--ink-rgb),0.65); margin-top:4px; }
+.dz-foot { padding:10px 16px 14px; font-size:12px; color:rgba(var(--ink-rgb),0.6); border-top:1px solid rgba(var(--ink-rgb),0.06); line-height:1.5; }
 /* Regulamin: ściąga + pytania */
 .cheat { background:rgba(var(--ink-rgb),0.04); border:1px solid rgba(var(--ink-rgb),0.08); border-radius:var(--r-lg); padding:6px 0; margin-bottom:10px; }
 .cheat > div { display:flex; gap:12px; align-items:center; padding:9px 16px; font-size:14px; color:rgba(var(--ink-rgb),0.85); line-height:1.4; }
