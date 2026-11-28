@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, isMatchLocked } from "./lib";
+import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked } from "./lib";
 import { css } from "./styles";
 import { ClubAvatar, TeamPicker, NavIcon, PitchMark, NickEditor } from "./components";
 import { useAppData } from "./useAppData";
@@ -32,6 +32,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   const [activeLeague, setActiveLeague] = useState(null);
   const [showTeamPicker, setShowTeamPicker] = useState(false);
   const [moreView, setMoreView] = useState(null); // null | "stats" | "nick" | "rules" | "admin"
+  const [lbScope, setLbScope] = useState("all");   // Tabela: "all" = wszystkie ligi, "league" = wybrana liga
 
   const data = useAppData(user, profile);
   const { leagues, matches, tips, tipStats, profiles, polls, pollOptions, pollVotes, loading, toast, onlineUsers, couponPicks, couponParticipants, couponOdds, actions } = data;
@@ -61,6 +62,12 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   const lb = useMemo(() => buildLeaderboard(profiles, tips, matches, leagueMatchIds), [profiles, tips, matches, leagueMatchIds]);
   const roundStars = useMemo(() => buildRoundStars(profiles, tips, finished), [profiles, tips, finished]);
   const rankChanges = useMemo(() => buildRankChanges(profiles, tips, [...upcoming, ...finished]), [profiles, tips, upcoming, finished]);
+  // Tabela ogólna — wszystkie ligi razem (o to gra się o główne nagrody)
+  const lbAll = useMemo(() => buildLeaderboard(profiles, tips, matches, matches.map(m => m.id)), [profiles, tips, matches]);
+  const starsAll = useMemo(() => buildAllRoundStars(profiles, tips, matches, leagues), [profiles, tips, matches, leagues]);
+  const changesAll = useMemo(() => buildRankChangesSince(profiles, tips, matches), [profiles, tips, matches]);
+  const finishedAll = useMemo(() => matches.filter(m => m.status === "finished"), [matches]);
+  const overall = tab === "leaderboard" && lbScope === "all";
 
   // Ile nadchodzących meczów bez mojego typu w każdej lidze (odświeża się co minutę razem z rozkładem typów)
   const missingByLeague = useMemo(() => {
@@ -72,8 +79,10 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
     return out;
   }, [matches, tips, tipStats, user.id]); // eslint-disable-line
 
-  const me = lb.find(u => u.id === user.id);
-  const myRank = lb.findIndex(u => u.id === user.id) + 1;
+  // Kafelki w nagłówku pokazują to samo, co tabela pod nimi (ogólna albo ligi)
+  const statLb = overall ? lbAll : lb;
+  const me = statLb.find(u => u.id === user.id);
+  const myRank = statLb.findIndex(u => u.id === user.id) + 1;
   const activeLg = leagues.find(l => l.id === activeLeague);
   const myTip = id => tips.find(t => t.user_id === user.id && t.match_id === id);
 
@@ -132,7 +141,8 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             {showLeagues && (
               <div className="league-tabs">
                 {leagues.map(l => (
-                  <button key={l.id} className={`league-tab ${activeLeague === l.id ? "active" : ""}`} onClick={() => setActiveLeague(l.id)} title={l.name}>
+                  <button key={l.id} className={`league-tab ${activeLeague === l.id && !overall ? "active" : ""}`}
+                    onClick={() => { setActiveLeague(l.id); if (tab === "leaderboard") setLbScope("league"); }} title={l.name}>
                     <img src={LEAGUE_LOGOS[l.name]} alt={l.name} onError={e => { e.target.style.opacity = "0.2"; }} />
                     {missingByLeague[l.id] > 0 && <div className="lbadge">{missingByLeague[l.id]}</div>}
                     <div className="ldot" />
@@ -167,7 +177,12 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
               tips={tips} tipStats={tipStats} profiles={profiles} myTip={myTip} onTip={actions.placeTip}
               onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} />
           )}
-          {tab === "leaderboard" && <LeaderboardTab lb={lb} roundStars={roundStars} rankChanges={rankChanges} userId={user.id} activeLg={activeLg} finished={finished} tips={tips} />}
+          {tab === "leaderboard" && (
+            <LeaderboardTab scope={lbScope} onScope={setLbScope} activeLg={activeLg} userId={user.id} tips={tips}
+              {...(overall
+                ? { lb: lbAll, roundStars: starsAll, rankChanges: changesAll, finished: finishedAll }
+                : { lb, roundStars, rankChanges, finished })} />
+          )}
           {tab === "coupons" && (
             <CouponTab matches={matches} leagues={leagues} profiles={profiles} couponPicks={couponPicks}
               couponParticipants={couponParticipants} couponOdds={couponOdds} userId={user.id} onToggle={actions.toggleCouponPick} onReload={actions.reloadCoupon} />
