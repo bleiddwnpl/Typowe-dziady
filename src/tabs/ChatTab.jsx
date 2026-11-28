@@ -2,7 +2,8 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { supabase } from "../lib";
 import { ClubAvatar } from "../components";
 
-const PAGE = 100; // ile wiadomości wczytywać naraz
+const PAGE = 100;       // ile wiadomości wczytywać naraz
+const POLL_MS = 10000;  // zapasowe sprawdzanie nowych wiadomości, gdy połączenie na żywo zawiedzie
 
 // ── CZAT ──────────────────────────────────────────────────────────────────────
 export default function ChatTab({ user, profile, profiles }) {
@@ -14,14 +15,52 @@ export default function ChatTab({ user, profile, profiles }) {
   const bottomRef = useRef(null);
   const listRef = useRef(null);
   const keepScroll = useRef(null); // odległość od dołu do przywrócenia po doładowaniu starszych
+  const latestRef = useRef(null);  // czas najnowszej wiadomości na ekranie
+  const msgsRef = useRef([]);       // wiadomości na ekranie (dla dociągania i licznika nowych)
+  const [unseen, setUnseen] = useState(0); // nowe wiadomości, gdy ktoś czyta starsze
 
   // Przewijamy tylko listę wiadomości — strona z belką zostaje na miejscu
   const scrollToBottom = delay => setTimeout(() => {
     const el = listRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    setUnseen(0);
   }, delay);
+  const nearBottom = () => {
+    const el = listRef.current;
+    return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+  };
 
-  // Najnowsze wiadomości + nowe na żywo
+  // Dokłada nowe wiadomości bez duplikatów. Przewija na dół, gdy czytasz najnowsze albo to Twoja wiadomość;
+  // gdy czytasz starsze — zamiast skakać pokazuje przycisk „Nowe wiadomości”.
+  const addNew = rows => {
+    const known = new Set(msgsRef.current.map(m => m.id));
+    const fresh = rows.filter(r => !known.has(r.id));
+    if (!fresh.length) return;
+    const follow = nearBottom() || fresh.some(r => r.user_id === user.id);
+    setMessages(prev => {
+      const ids = new Set(prev.map(m => m.id));
+      const add = rows.filter(r => !ids.has(r.id));
+      return add.length ? [...prev, ...add].sort((a, b) => (a.created_at < b.created_at ? -1 : 1)) : prev;
+    });
+    if (follow) scrollToBottom(50);
+    else setUnseen(n => n + fresh.length);
+  };
+
+  // Dociąga to, co przyszło od ostatniej wiadomości na ekranie (po uśpieniu telefonu, zerwaniu połączenia itp.)
+  const fetchNewer = async () => {
+    const since = latestRef.current;
+    if (!since) return;
+    const { data } = await supabase.from("messages").select("*")
+      .gt("created_at", since).order("created_at", { ascending: true }).limit(PAGE);
+    if (data?.length) addNew(data);
+  };
+
+  useEffect(() => {
+    msgsRef.current = messages;
+    latestRef.current = messages.length ? messages[messages.length - 1].created_at : null;
+  }, [messages]);
+
+  // Najnowsze wiadomości + nowe na żywo + zapasowe dociąganie
   useEffect(() => {
     supabase.from("messages").select("*").order("created_at", { ascending: false }).limit(PAGE)
       .then(({ data }) => {
@@ -30,13 +69,22 @@ export default function ChatTab({ user, profile, profiles }) {
         setHasMore(rows.length === PAGE);
         scrollToBottom(100);
       });
-    const ch = supabase.channel("messages")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => {
-        setMessages(prev => prev.some(m => m.id === p.new.id) ? prev : [...prev, p.new]);
-        scrollToBottom(50);
-      }).subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []);
+    const ch = supabase.channel(`chat-${Date.now()}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, p => addNew([p.new]))
+      .subscribe(status => { if (status === "SUBSCRIBED") fetchNewer(); }); // po (ponownym) połączeniu nadrób zaległości
+    const wake = () => { if (document.visibilityState === "visible") fetchNewer(); };
+    const poll = setInterval(wake, POLL_MS);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      supabase.removeChannel(ch);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Po doładowaniu starszych: zostań w tym samym miejscu zamiast skakać na górę
   useLayoutEffect(() => {
@@ -63,8 +111,10 @@ export default function ChatTab({ user, profile, profiles }) {
   const send = async () => {
     const c = input.trim(); if (!c || sending) return;
     setSending(true); setInput("");
-    const { error } = await supabase.from("messages").insert({ user_id: user.id, user_name: profile?.name || user.email, content: c });
+    const { data, error } = await supabase.from("messages")
+      .insert({ user_id: user.id, user_name: profile?.name || user.email, content: c }).select().single();
     if (error) setInput(c); // nie zgub tekstu, gdy wysyłka się nie uda
+    else if (data) addNew([data]); // własna wiadomość od razu, bez czekania na połączenie na żywo
     setSending(false);
   };
 
@@ -75,7 +125,7 @@ export default function ChatTab({ user, profile, profiles }) {
 
   return (
     <div className="chat-wrap">
-      <div className="chat-msgs" ref={listRef}>
+      <div className="chat-msgs" ref={listRef} onScroll={() => { if (unseen && nearBottom()) setUnseen(0); }}>
         {hasMore && (
           <div style={{ textAlign: "center", margin: "6px 0 4px" }}>
             <button onClick={loadOlder} disabled={loadingOlder}
@@ -108,6 +158,11 @@ export default function ChatTab({ user, profile, profiles }) {
         ))}
         <div ref={bottomRef} />
       </div>
+      {unseen > 0 && (
+        <button className="chat-new" onClick={() => scrollToBottom(0)}>
+          ↓ {unseen === 1 ? "Nowa wiadomość" : `Nowe wiadomości (${unseen})`}
+        </button>
+      )}
       <div className="chat-bar">
         <input className="cin" placeholder="Wiadomość..." value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && send()} maxLength={500} />
         <button className="csend" onClick={send} disabled={!input.trim() || sending}>↑</button>
