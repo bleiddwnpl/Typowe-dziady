@@ -150,7 +150,8 @@ body { background:var(--bg); font-family:'Inter',sans-serif; }
 .msel { width:100%; padding:12px 14px; background:rgba(var(--ink-rgb),0.05); border:1px solid rgba(var(--ink-rgb),0.1); border-radius:var(--r-md); color:var(--ink); font-family:inherit; font-size:14px; outline:none; margin-bottom:8px; }
 .toast { position:fixed; bottom:110px; left:50%; transform:translateX(-50%); background:rgba(var(--surface-rgb),0.96); border:1px solid rgba(var(--accent-rgb),0.25); color:var(--ink); padding:10px 20px; border-radius:var(--r-pill); font-size:14px; font-weight:600; z-index:200; white-space:nowrap; animation:toastIn 0.25s ease; backdrop-filter:blur(20px); }
 @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(8px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
-.chat-wrap { display:flex; flex-direction:column; }
+.chat-wrap { display:flex; flex-direction:column; position:relative; }
+.chat-new { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); z-index:2; padding:8px 14px; border-radius:var(--r-pill); border:none; background:var(--accent); color:#fff; font-family:inherit; font-size:13px; font-weight:700; box-shadow:0 6px 20px rgba(0,0,0,0.4); cursor:pointer; white-space:nowrap; }
 .chat-msgs { flex:1; min-height:0; overflow-y:auto; padding:0 0 8px; display:flex; flex-direction:column; }
 .chat-msgs > :first-child { margin-top:auto; }
 .cdt { text-align:center; margin:14px 0 10px; }
@@ -175,7 +176,6 @@ body { background:var(--bg); font-family:'Inter',sans-serif; }
 .es { font-size:13px; margin-top:4px; }
 
 .league-tab .lbadge { position:absolute; top:-6px; right:-6px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--loss); color:var(--ink); font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid var(--bg); }
-.mc.missing { border-color:rgba(var(--loss-rgb),0.65); }
 .picks-hidden { margin-top:12px; padding:10px 12px; border-radius:var(--r-md); background:rgba(var(--ink-rgb),0.03); border:1px dashed rgba(var(--ink-rgb),0.12); font-size:12px; color:rgba(var(--ink-rgb),0.45); text-align:center; }
 .picks { margin-top:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
 .pcol { background:rgba(var(--ink-rgb),0.03); border:1px solid rgba(var(--ink-rgb),0.07); border-radius:var(--r-md); padding:8px 6px; min-width:0; }
