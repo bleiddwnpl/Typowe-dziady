@@ -6,7 +6,7 @@ import { PitchMark } from "./components";
 // Adres do kontaktu przy problemach z logowaniem — ustawiany w Vercel jako zmienna środowiskowa VITE_HELP_EMAIL
 const HELP_EMAIL = import.meta.env.VITE_HELP_EMAIL || "";
 // Tapeta w tle ekranu logowania
-const LOGIN_BG = "https://lutrkrahqwumjlsatzzd.supabase.co/storage/v1/object/public/Legia/Sn.jpeg";
+const LOGIN_BG = "https://lutrkrahqwumjlsatzzd.supabase.co/storage/v1/object/public/Legia/Sn.jpg";
 
 // ── LOGOWANIE / REJESTRACJA / NOWE HASŁO ──────────────────────────────────────
 export default function AuthScreen({ onAuth }) {
