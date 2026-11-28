@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel } from "../lib";
+import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS } from "../lib";
 import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard } from "../components";
 
 // ── FINISHED MATCHES ──────────────────────────────────────────────────────────
@@ -55,6 +55,60 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
 }
 
 // ── PODSUMOWANIE KOLEJKI ──────────────────────────────────────────────────────
+
+// Ogłoszenie „Dziad miesiąca” — najmniej punktów w poprzednim miesiącu (wszystkie ligi)
+function MonthDziad({ dziad, userId }) {
+  const storageKey = `dziad-hidden-${dziad.monthKey}`;
+  const [hidden, setHidden] = useState(() => {
+    try { return localStorage.getItem(storageKey) === "1"; } catch { return false; }
+  });
+  if (hidden) return null;
+  const hide = () => {
+    try { localStorage.setItem(storageKey, "1"); } catch { /* brak dostępu do pamięci przeglądarki */ }
+    setHidden(true);
+  };
+  const many = dziad.dziady.length > 1;
+  const main = dziad.dziady[0];
+
+  return (
+    <div className="dz-card">
+      <div className="rs-top">
+        <div>
+          <div className="rs-title">{many ? "Dziadowie" : "Dziad"} {dziad.month}</div>
+          <div className="rs-sub">{dziad.playerCount} {plural(dziad.playerCount, "gracz", "graczy", "graczy")} · {dziad.matchCount} {plural(dziad.matchCount, "mecz", "mecze", "meczów")} ze wszystkich lig</div>
+        </div>
+        <button className="rs-x" onClick={hide} aria-label="Schowaj ogłoszenie">✕</button>
+      </div>
+      <div className="dz-win">
+        <div className="dz-big" aria-hidden="true">👴</div>
+        <div style={{ minWidth: 0 }}>
+          <div className="dz-name">
+            {dziad.dziady.map(r => r.profile.name).join(", ")}
+            {dziad.dziady.some(r => r.profile.id === userId) && <span className="lbme" style={{ marginLeft: 8 }}>TY</span>}
+          </div>
+          <div className="dz-det">
+            {main.pts.toFixed(2)} pkt {dziad.inMonth}
+            {!many && <> · {main.correct} z {main.tips} {plural(main.tips, "typu", "typów", "typów")} trafionych</>}
+          </div>
+        </div>
+      </div>
+      {dziad.above.length > 0 && <>
+        <div className="rs-sec">Tuż nad kreską</div>
+        {dziad.above.map(r => (
+          <div key={r.profile.id} className="rs-row">
+            <ClubAvatar favoriteTeam={r.profile.favorite_team} name={r.profile.name} size={28} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
+              <div className="rs-det">{r.correct} z {r.tips} trafionych</div>
+            </div>
+            <div className="rs-val" style={{ color: "var(--ink)" }}>{r.pts.toFixed(2)}</div>
+          </div>
+        ))}
+      </>}
+      <div className="dz-foot">Liczą się tylko gracze, którzy {dziad.inMonth} oddali choć jeden typ. {dziad.nextMonth.charAt(0).toUpperCase() + dziad.nextMonth.slice(1)} startuje od zera.</div>
+    </div>
+  );
+}
 
 function RoundSummary({ summary, leagueId, userId }) {
   const storageKey = `rs-hidden-${leagueId}-${summary.round}`;
@@ -122,7 +176,7 @@ function RoundSummary({ summary, leagueId, userId }) {
 }
 
 // ── ZAKŁADKA MECZE ────────────────────────────────────────────────────────────
-export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVotes, userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onLocked, missingCount }) {
+export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVotes, userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onLocked, missingCount, allMatches = [] }) {
   const summary = useMemo(
     () => buildRoundSummary([...upcoming, ...finished], tips, profiles),
     [upcoming, finished, tips, profiles]
@@ -137,8 +191,16 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
     return [...map.entries()];
   }, [sorted]);
 
+  // Dziad poprzedniego miesiąca — przez pierwsze dni nowego miesiąca, we wszystkich ligach
+  const today = warsawNowKey().slice(0, 10);
+  const dziad = useMemo(
+    () => (Number(today.slice(8, 10)) <= DZIAD_DAYS ? buildMonthDziad(profiles, tips, allMatches, previousMonthKey(today)) : null),
+    [profiles, tips, allMatches, today]
+  );
+
   return (
     <>
+      {dziad && <MonthDziad key={dziad.monthKey} dziad={dziad} userId={userId} />}
       {summary && activeLg && (
         <RoundSummary key={`${activeLg.id}-${summary.round}`} summary={summary} leagueId={activeLg.id} userId={userId} />
       )}
