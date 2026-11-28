@@ -1,37 +1,46 @@
 import { useState } from "react";
 import { supabase } from "./lib";
 import { css } from "./styles";
+import { PitchMark } from "./components";
 
-// ── AUTH ──────────────────────────────────────────────────────────────────────
+// Adres do kontaktu przy problemach z logowaniem — ustawiany w Vercel jako zmienna środowiskowa VITE_HELP_EMAIL
+const HELP_EMAIL = import.meta.env.VITE_HELP_EMAIL || "";
+// Tapeta w tle ekranu logowania
+const LOGIN_BG = "https://lutrkrahqwumjlsatzzd.supabase.co/storage/v1/object/public/Legia/Sn.jpeg";
+
+// ── LOGOWANIE / REJESTRACJA / NOWE HASŁO ──────────────────────────────────────
 export default function AuthScreen({ onAuth }) {
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState("login"); // "login" | "register" | "reset"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [resetMode, setResetMode] = useState(false);
-  const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);
 
-  const handleReset = async () => {
-    if (!resetEmail.trim()) { setError("Wpisz swój adres e-mail"); return; }
-    setLoading(true); setError("");
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, { redirectTo: window.location.origin });
-    setLoading(false);
-    if (error) { setError("Nie znaleziono konta z tym adresem"); return; }
-    setResetSent(true);
-  };
+  const go = m => { setMode(m); setError(""); setResetSent(false); };
 
-  const handleSubmit = async () => {
-    setError(""); setLoading(true);
+  const submit = async e => {
+    e.preventDefault();
+    setError("");
+    if (mode === "reset") {
+      if (!email.trim()) { setError("Wpisz swój adres e-mail"); return; }
+      setLoading(true);
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      setLoading(false);
+      if (error) { setError("Nie znaleziono konta z tym adresem"); return; }
+      setResetSent(true);
+      return;
+    }
+    setLoading(true);
     if (mode === "login") {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) { setError("Nieprawidłowy e-mail lub hasło"); setLoading(false); return; }
       onAuth(data.user);
     } else {
       if (!name.trim()) { setError("Wpisz swoje imię lub pseudonim"); setLoading(false); return; }
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name: name.trim() } } });
+      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim() } } });
       if (error) { setError(error.message); setLoading(false); return; }
       if (data.user) {
         await supabase.from("profiles").upsert({ id: data.user.id, name: name.trim(), is_admin: false });
@@ -41,49 +50,82 @@ export default function AuthScreen({ onAuth }) {
     setLoading(false);
   };
 
+  const title = { login: "Zaloguj się", register: "Załóż konto", reset: "Nowe hasło" }[mode];
+  const cta = { login: "Zaloguj się", register: "Załóż konto", reset: "Wyślij link" }[mode];
+
   return (
     <>
       <style>{css}</style>
-      <div className="auth-screen">
-        <div className="photo-bg" /><div className="ov1" /><div className="ov2" />
-        <div className="auth-hero">
-          <div className="eyebrow"><div className="ey-line" /><span className="ey-txt">Typowanie meczów</span></div>
-          <div className="hero-title">TYPOWE<br /><span className="hero-blue">DZIADY</span></div>
-          <div className="hero-sub">Typuj mecze ligowe ze znajomymi.<br />Kursy bukmacherskie. Prawdziwa rywalizacja.</div>
-        </div>
-        <div className="auth-card">
-          <div className="card-shine" />
-          {resetMode ? (
-            <>
-              <div style={{ textAlign: "center", marginBottom: 16 }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🔒</div>
-                <div style={{ fontSize: 17, fontWeight: 700, color: "var(--ink)", marginBottom: 6 }}>Resetuj hasło</div>
-                <div style={{ fontSize: 13, color: "rgba(var(--ink-rgb),0.4)", lineHeight: 1.6 }}>{resetSent ? "Sprawdź skrzynkę e-mail." : "Podaj e-mail — wyślemy link."}</div>
-              </div>
-              {!resetSent && <>
-                <div className="afield"><span className="aicon">✉️</span><input className="ainput" type="email" placeholder="Adres e-mail" value={resetEmail} onChange={e => setResetEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && handleReset()} /></div>
-                {error && <div className="aerr">{error}</div>}
-                <button className="acta" onClick={handleReset} disabled={loading}>{loading ? "Wysyłanie..." : "Wyślij link →"}</button>
-              </>}
-              {resetSent && <div className="reset-ok">✓ Link wysłany! Sprawdź skrzynkę.</div>}
-              <button className="back-btn" onClick={() => { setResetMode(false); setResetSent(false); setError(""); }}>← Wróć do logowania</button>
-            </>
-          ) : (
-            <>
-              <div className="seg">
-                {["login","register"].map(m => (
-                  <button key={m} className={`seg-btn ${mode === m ? "on" : ""}`} onClick={() => setMode(m)}>{m === "login" ? "Logowanie" : "Rejestracja"}</button>
-                ))}
-              </div>
-              {mode === "register" && <div className="afield"><span className="aicon">👤</span><input className="ainput" placeholder="Imię lub pseudonim" value={name} onChange={e => setName(e.target.value)} /></div>}
-              <div className="afield"><span className="aicon">✉️</span><input className="ainput" type="email" placeholder="Adres e-mail" value={email} onChange={e => setEmail(e.target.value)} /></div>
-              <div className="afield"><span className="aicon">🔒</span><input className="ainput" type="password" placeholder="Hasło" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSubmit()} /></div>
-              {error && <div className="aerr">{error}</div>}
-              <button className="acta" onClick={handleSubmit} disabled={loading}>{loading ? "Ładowanie..." : mode === "login" ? "Zaloguj się →" : "Zarejestruj się →"}</button>
-              {mode === "login" && <button className="forgot-btn" onClick={() => { setResetMode(true); setError(""); }}>Nie pamiętam hasła</button>}
-            </>
-          )}
-        </div>
+      <div className="lg-screen">
+        <div className="lg-bg" aria-hidden="true" style={{ backgroundImage: `url('${LOGIN_BG}')` }} />
+        <main className="lg-main">
+          <div className="lg-brand"><PitchMark />TYPOWE <span>DZIADY</span></div>
+          <div className="lg-space" />
+
+          <h1 className="lg-h1">Typuj mecze<br />z ekipą.</h1>
+          <p className="lg-lead">
+            Wybierasz 1, X albo 2. Trafisz — dostajesz tyle punktów, ile wynosił kurs.
+            Ekstraklasa, Premier League, La Liga, Serie A i Liga Mistrzów.
+          </p>
+
+          <form className="lg-card" onSubmit={submit} noValidate>
+            <h2 className="lg-title">{title}</h2>
+
+            {mode === "reset" && (
+              <p className="lg-note">{resetSent ? "Link wysłany — sprawdź skrzynkę, także folder spam." : "Podaj e-mail konta, wyślemy link do ustawienia nowego hasła."}</p>
+            )}
+
+            {mode === "register" && (
+              <label className="lg-field">
+                <span>Imię lub pseudonim</span>
+                <input value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" maxLength={30} />
+              </label>
+            )}
+
+            {!(mode === "reset" && resetSent) && (
+              <label className="lg-field">
+                <span>E-mail</span>
+                <input type="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck="false" />
+              </label>
+            )}
+
+            {mode !== "reset" && (
+              <label className="lg-field">
+                <span className="lg-label-row">
+                  Hasło
+                  {mode === "login" && <button type="button" className="lg-link" onClick={() => go("reset")}>Nie pamiętam hasła</button>}
+                </span>
+                <span className="lg-pw">
+                  <input type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                  <button type="button" className="lg-eye" onClick={() => setShowPw(v => !v)} aria-label={showPw ? "Ukryj hasło" : "Pokaż hasło"}>
+                    {showPw ? "Ukryj" : "Pokaż"}
+                  </button>
+                </span>
+              </label>
+            )}
+
+            {error && <div className="lg-err" role="alert">{error}</div>}
+
+            {!(mode === "reset" && resetSent) && (
+              <button type="submit" className="lg-cta" disabled={loading}>
+                {loading ? <span className="lg-spin" aria-label="Chwileczkę" /> : cta}
+              </button>
+            )}
+
+            <div className="lg-switch">
+              {mode === "login" && <>Nie masz konta? <button type="button" className="lg-link strong" onClick={() => go("register")}>Załóż je</button></>}
+              {mode === "register" && <>Masz już konto? <button type="button" className="lg-link strong" onClick={() => go("login")}>Zaloguj się</button></>}
+              {mode === "reset" && <button type="button" className="lg-link strong" onClick={() => go("login")}>Wróć do logowania</button>}
+            </div>
+          </form>
+
+          <p className="lg-help">
+            {HELP_EMAIL
+              ? <>Problem z logowaniem? Napisz na<br /><a href={`mailto:${HELP_EMAIL}?subject=${encodeURIComponent("Typowe Dziady – problem z logowaniem")}`}>{HELP_EMAIL}</a></>
+              : <>Problem z logowaniem? Napisz do admina.</>}
+          </p>
+        </main>
       </div>
     </>
   );
