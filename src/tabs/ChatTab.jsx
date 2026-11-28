@@ -3,7 +3,8 @@ import { supabase } from "../lib";
 import { ClubAvatar } from "../components";
 
 const PAGE = 100;       // ile wiadomości wczytywać naraz
-const POLL_MS = 10000;  // zapasowe sprawdzanie nowych wiadomości, gdy połączenie na żywo zawiedzie
+const POLL_MS = 10000;
+const GROUP_GAP_MS = 10 * 60 * 1000; // przerwa, po której wiadomości tej samej osoby to nowa grupa (z własną godziną)  // zapasowe sprawdzanie nowych wiadomości, gdy połączenie na żywo zawiedzie
 
 // ── CZAT ──────────────────────────────────────────────────────────────────────
 export default function ChatTab({ user, profile, profiles }) {
@@ -141,7 +142,9 @@ export default function ChatTab({ user, profile, profiles }) {
             {msgs.map((msg, i) => {
               const isMe = msg.user_id === user.id;
               const sp = getSP(msg.user_id);
-              const showName = !msgs[i + 1] || msgs[i + 1].user_id !== msg.user_id;
+              // Koniec grupy: następna wiadomość jest od kogoś innego albo przyszła ponad 10 minut później
+              const next = msgs[i + 1];
+              const showName = !next || next.user_id !== msg.user_id || new Date(next.created_at) - new Date(msg.created_at) > GROUP_GAP_MS;
               return (
                 <div key={msg.id} className="cbw" style={{ alignItems: isMe ? "flex-end" : "flex-start" }}>
                   <div className={`crow ${isMe ? "me" : ""}`}>
@@ -149,7 +152,7 @@ export default function ChatTab({ user, profile, profiles }) {
                     {!isMe && !showName && <div style={{ width: 28, flexShrink: 0 }} />}
                     <div className={`cb ${isMe ? "mine" : "theirs"}`}>{msg.content}</div>
                   </div>
-                  {showName && !isMe && <div className="csnd">{sp?.name || msg.user_name}</div>}
+                  {showName && !isMe && <div className="csnd">{sp?.name || msg.user_name} · {fmt(msg.created_at)}</div>}
                   {showName && isMe && <div className="ctm">{fmt(msg.created_at)}</div>}
                 </div>
               );
