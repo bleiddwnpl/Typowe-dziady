@@ -64,8 +64,8 @@ export default function AuthScreen({ onAuth }) {
 
           <h1 className="lg-h1">Typuj mecze<br />z ekipą.</h1>
           <p className="lg-lead">
-            Wybierasz 1, X albo 2. Trafisz — dostajesz tyle punktów, ile wynosił kurs.
-            Ekstraklasa, Premier League, La Liga, Serie A i Liga Mistrzów.
+            Strzelasz, kto wygra, zbierasz punkty i docinasz kumplom na czacie.
+            Najlepszy zgarnia chwałę i nagrody, najsłabszy zostaje Dziadem miesiąca.
           </p>
 
           <form className="lg-card" onSubmit={submit} noValidate>
