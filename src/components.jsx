@@ -225,14 +225,6 @@ export function PickReveal({ match, tips, profiles, userId }) {
   );
 }
 
-// Informacja przed meczem, kiedy typy się odsłonią
-function PicksHidden({ match }) {
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date());
-  const time = match.match_time?.slice(0, 5);
-  const when = match.match_date === today ? `o ${time}` : `${formatDate(match.match_date)} o ${time}`;
-  return <div className="picks-hidden">🔒 Typy graczy odsłonią się {when}</div>;
-}
-
 // ── KARTA NADCHODZĄCEGO MECZU ─────────────────────────────────────────────────
 // Sama wybiera wygląd: zwykła karta albo duża karta wyróżnionego klubu
 export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, onLocked }) {
@@ -248,7 +240,7 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
     <>
       {lck && <div className="lck">⛔ Typowanie zamknięte</div>}
       <TipDistribution stats={stats} />
-      {lck ? <PickReveal match={match} tips={tips} profiles={profiles} userId={userId} /> : <PicksHidden match={match} />}
+      {lck && <PickReveal match={match} tips={tips} profiles={profiles} userId={userId} />}
     </>
   );
 
@@ -256,14 +248,10 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
 
   return (
     <div className="mc">
-      <div className="mt2">
-        <span className="rbadge">{match.round}</span>
-        <span className="mtime">{formatDate(match.match_date)} · {match.match_time?.slice(0, 5)}</span>
-      </div>
       <div className="mb2">
         <div className="tms">
           <div className="tm"><TeamLogo name={match.home} size={30} /><span className="tn">{match.home}</span></div>
-          <div className="vs-sep"><span className="vs-txt">VS</span></div>
+          <div className="vs-sep"><span className="vs-time">{match.match_time?.slice(0, 5)}</span></div>
           <div className="tm r"><TeamLogo name={match.away} size={30} /><span className="tn">{match.away}</span></div>
         </div>
         <div className="odds">
@@ -330,7 +318,6 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
   const neutral = !tip;
   const photoFt = FEATURED_TEAMS[featured];
   const ft = split ? DRAW_ACCENT : neutral ? NEUTRAL_ACCENT : photoFt;
-  const chip = { background: "rgba(0,0,0,0.5)", color: "rgba(var(--ink-rgb),0.85)", fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, backdropFilter: "blur(6px)" };
 
   // Ramka: przy remisie przejście z barw gospodarza w barwy gości
   const outer = split
@@ -342,7 +329,7 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
   return (
     <div style={outer}>
       <div style={{ borderRadius: split ? 22 : 24, overflow: "hidden", background: ft.bgDark }}>
-        <div style={{ position: "relative", height: 190, overflow: "hidden" }}>
+        <div style={{ position: "relative", height: 96, overflow: "hidden" }}>
           {split ? <SplitPhotos homeFt={homeFt} awayFt={awayFt} /> : (
             <div style={{ position: "absolute", inset: 0, backgroundImage: `url('${photoFt.photo}')`, backgroundSize: "cover", backgroundPosition: "center",
               filter: neutral ? "brightness(0.42) grayscale(1)" : "brightness(0.45) saturate(1.3)", transition: "filter 0.4s" }} />
@@ -350,14 +337,12 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
           <div style={{ position: "absolute", inset: 0, background: split
             ? `linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(10,10,10,0.55) 60%, ${ft.bgDark} 100%)`
             : `linear-gradient(180deg, rgba(${ft.colorRgb},${neutral ? 0.03 : 0.15}) 0%, rgba(var(--bg-rgb),0.55) 55%, ${ft.bgDark} 100%)` }} />
-          <div style={{ position: "absolute", top: 12, left: 14 }}><span style={chip}>{match.round}</span></div>
-          <div style={{ position: "absolute", top: 12, right: 14 }}><span style={{ ...chip, fontWeight: 600 }}>{formatDate(match.match_date)} · {match.match_time?.slice(0, 5)}</span></div>
-          {split && (
-            <div style={{ position: "absolute", left: "50%", top: "44%", transform: "translate(-50%,-50%)", width: 38, height: 38, borderRadius: "50%", background: "rgba(0,0,0,0.6)", border: "1.5px solid rgba(255,255,255,0.6)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: "#fff" }}>X</div>
-          )}
-          <div style={{ position: "absolute", bottom: 14, left: 14, right: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ position: "absolute", top: "50%", left: 14, right: 14, transform: "translateY(-50%)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} />
-            {!split && <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: "rgba(var(--ink-rgb),0.4)", flexShrink: 0 }}>VS</span>}
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 0.5, color: "rgba(var(--ink-rgb),0.9)", textShadow: "0 1px 8px rgba(0,0,0,0.8)" }}>{match.match_time?.slice(0, 5)}</span>
+              {split && <span style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.6)", border: "1.5px solid rgba(255,255,255,0.6)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: "#fff" }}>X</span>}
+            </span>
             <FeaturedSide team={match.away} highlight={!neutral && (split || match.away === featured)} ft={split ? awayFt : ft} nameFirst compact={split} />
           </div>
         </div>
