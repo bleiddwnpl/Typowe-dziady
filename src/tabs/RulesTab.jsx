@@ -1,40 +1,47 @@
-import { useMemo } from "react";
-import { buildLeaderboard, couponMatchesById, buildCouponLedger, money, zl, COUPON_STAKE, firstRealCouponWeekend, weekendLabel } from "../lib";
+import { useMemo, useState } from "react";
+import { buildLeaderboard, couponMatchesById, buildCouponLedger, money, zl, COUPON_STAKE, firstRealCouponWeekend, weekendLabel,
+  COUPON_MAX_PICKS, COUPON_SIZE, COUPON_MIN_VOTES, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, SPECIAL_EXACT_MULT } from "../lib";
 import { ClubAvatar } from "../components";
 
-const RULES = [
-  { icon: "⏱️", bg: "rgba(var(--accent-rgb),0.1)", title: "Typowanie", text: "Wybierasz wynik meczu: 1, X lub 2. Typ możesz zmienić przed godziną startu — po jej upływie typowanie jest zablokowane." },
-  { icon: "🎯", bg: "rgba(var(--loss-rgb),0.1)", title: "Punktacja", text: "Za trafiony typ dostajesz tyle punktów ile wynosił kurs bukmacherski. Za chybiony typ — 0 punktów." },
-  { icon: "⭐", bg: "rgba(var(--gold-rgb),0.1)", title: "Gwiazdki za kolejkę", text: "Gracz z najwyższą sumą punktów w danej kolejce zdobywa gwiazdkę ⭐. Przy remisie gwiazdkę dostają wszyscy z najwyższym wynikiem. Licznik gwiazdek widoczny jest w rankingu." },
-  { icon: "🏆", bg: "rgba(var(--accent-rgb),0.08)", title: "Klasyfikacja", text: "Wygrywa gracz z największą sumą punktów po zakończeniu sezonu — licząc wszystkie ligi razem. Ekstraklasa ma dodatkowo osobny ranking z nagrodą 100 zł." },
-  { icon: "🔥", bg: "rgba(var(--loss-rgb),0.1)", title: "Mecz specjalny",
-    text: "Przy wybranych hitach (np. El Clásico) zamiast 1, X lub 2 wpisujesz dokładny wynik. Trafiony dokładny wynik = kurs × 3, trafiony tylko zwycięzca albo remis = zwykły kurs, pudło = 0 pkt. Wynik możesz zmieniać do rozpoczęcia meczu." },
-  { icon: "💰", bg: "rgba(var(--win-rgb),0.1)", title: "Pula z kuponów",
-    text: `Admin stawia ${COUPON_STAKE} zł na każdy kupon ze Strefy kuponów. Gdy kupon wejdzie, wygrana po podatkach minus ${COUPON_STAKE} zł stawki trafia do puli nagród. Przegrane kupony najpierw odrabiamy: dopóki bilans wszystkich kuponów jest na minusie, wygrane zwracają adminowi postawione stawki, a do puli trafia dopiero nadwyżka. Bilans liczymy przez cały sezon, więc przegrany kupon zmniejsza pulę o ${COUPON_STAKE} zł. Na koniec sezonu pula dzieli się: 1. miejsce 35%, 2. miejsce 20%, 3. miejsce 10%, zwycięzca Ekstraklasy 35% — jako dodatek do nagród gwarantowanych, które się nie zmieniają. Liczą się tylko realne kupony, od weekendu ${weekendLabel(firstRealCouponWeekend())}.` },
+const ODDS_API = <a href="https://the-odds-api.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-light)", fontWeight: 700 }}>The Odds API</a>;
+
+// Najważniejsze zasady w kilku linijkach
+const CHEAT = [
+  ["⏱️", <>Typujesz <b>1, X lub 2</b> do startu meczu</>],
+  ["🎯", <>Trafiony typ = <b>punkty jak kurs</b>, pudło = 0</>],
+  ["⭐", <>Najlepszy w kolejce dostaje <b>gwiazdkę</b></>],
+  ["🏆", <>Wygrywa <b>suma punktów</b> ze wszystkich lig</>],
+  ["🔥", <>Mecz specjalny: dokładny wynik = <b>kurs × {SPECIAL_EXACT_MULT}</b></>],
+  ["🧾", <>Kupon weekendu: typy <b>do piątku 12:00</b></>],
 ];
 
-// Harmonogram automatu (funkcja sync-odds w Supabase) — godziny w czasie polskim
-const AUTO = [
-  { icon: "📅", bg: "rgba(var(--accent-rgb),0.1)", title: "Dodawanie meczów — wtorek, 8:00",
-    text: "Mecze najbliższego weekendu (od piątku do poniedziałku) z Ekstraklasy, Premier League, La Liga i Serie A dodają się same. Mecze Ligi Mistrzów dodaje admin." },
-  { icon: "📈", bg: "rgba(var(--win-rgb),0.1)", title: "Kursy — codziennie, 8:00",
-    text: "Kurs to mediana kursów bukmacherów europejskich, więc może różnić się o kilka setnych od kursów polskich bukmacherów. Strzałka ▲ lub ▼ przy kursie pokazuje, że od dodania meczu kurs wzrósł lub spadł. Punkty liczymy z ostatniego kursu przed rozpoczęciem meczu — dla wszystkich takiego samego, bez względu na to, kiedy typowałeś." },
-  { icon: "🏁", bg: "rgba(var(--gold-rgb),0.1)", title: "Wyniki — codziennie, 18:30 i 23:15",
-    text: "Wyniki zakończonych meczów wpisują się same, a razem z nimi rozliczają się typy, tabela, gwiazdki i podsumowanie kolejki. Jeśli wyniku nie ma jeszcze w serwisie (np. mecz się przedłużył albo został przełożony), pojawi się przy kolejnej aktualizacji albo wpisze go admin." },
-  { icon: "🧾", bg: "rgba(var(--poll-rgb),0.1)", title: "Strefa kuponów",
-    text: "Typy do wspólnego kuponu można dodawać do piątku do 12:00. Kursy na kuponie to kursy z piątku z 8:00 — późniejsze zmiany kuponu już nie ruszają. Gramy za 100 zł: bukmacher pobiera 12% podatku od stawki, więc w grze jest 88 zł. Od wygranej powyżej 2280 zł bukmacher potrąca dodatkowo 10% podatku." },
+// Szczegóły jako pytania — rozwijają się po dotknięciu
+const QA = [
+  ["Ile punktów dostanę za trafiony typ?",
+    <>Tyle, ile wynosił kurs na Twój typ — np. trafione „1” po kursie 2.10 to <b>2.10 pkt</b>. Pudło to 0 pkt. Liczymy ostatni kurs przed rozpoczęciem meczu, ten sam dla wszystkich, bez względu na to, kiedy typowałeś.</>],
+  ["Do kiedy mogę zmienić typ?",
+    <>Do godziny rozpoczęcia meczu. Potem typowanie jest zablokowane, a typy wszystkich graczy się odsłaniają.</>],
+  ["Jak działają gwiazdki?",
+    <>Gracz z najwyższą sumą punktów w kolejce dostaje gwiazdkę ⭐. Przy remisie gwiazdkę dostają wszyscy z najlepszym wynikiem. Licznik gwiazdek widać w tabeli.</>],
+  ["Kto wygrywa sezon?",
+    <>Gracz z największą sumą punktów <b>ze wszystkich lig razem</b> — to tabela „Wszystkie ligi” w zakładce Tabela. Ekstraklasa ma dodatkowo osobny ranking z własną nagrodą.</>],
+  ["Jak działa mecz specjalny?",
+    <>Przy wybranych hitach (np. El Clásico) zamiast 1, X lub 2 wpisujesz <b>dokładny wynik</b>. Trafiony dokładny wynik = kurs × {SPECIAL_EXACT_MULT}, trafiony tylko zwycięzca albo remis = zwykły kurs, pudło = 0 pkt. Wynik zmienisz do rozpoczęcia meczu.</>],
+  ["Jak działa Strefa kuponów?",
+    <>Do <b>piątku 12:00</b> każdy może dodać do {COUPON_MAX_PICKS} typów na weekendowe mecze ligowe (bez Ligi Mistrzów). Na kupon trafia {COUPON_SIZE} typów z największą liczbą głosów (każdy musi mieć min. {COUPON_MIN_VOTES} głosy). Kursy na kuponie to kursy z piątku z 8:00 — późniejsze zmiany już go nie ruszają. Kupon nie wpływa na punkty w tabeli.</>],
+  ["Za ile gramy kupon i jakie są podatki?",
+    <>Gramy za <b>{COUPON_STAKE} zł</b>. Bukmacher pobiera {Math.round(STAKE_TAX * 100)}% podatku od stawki, więc w grze jest {zl(couponPayout(1).inPlay)}. Od wygranej powyżej {WIN_TAX_THRESHOLD} zł potrąca dodatkowo {Math.round(WIN_TAX * 100)}% podatku.</>],
+  ["Jak działa pula z kuponów?",
+    <>Admin stawia {COUPON_STAKE} zł na każdy kupon. Gdy kupon wejdzie, wygrana po podatkach minus stawka <b>trafia do puli</b> — ale dopóki bilans wszystkich kuponów jest na minusie, wygrane najpierw zwracają adminowi postawione stawki. Bilans liczymy przez cały sezon, więc przegrany kupon zmniejsza pulę o {COUPON_STAKE} zł. Na koniec sezonu pula dzieli się: 1. miejsce 35%, 2. miejsce 20%, 3. miejsce 10%, zwycięzca Ekstraklasy 35% — na dokładkę do nagród gwarantowanych. Liczą się kupony od weekendu {weekendLabel(firstRealCouponWeekend())}.</>],
+  ["Kiedy dodają się mecze?",
+    <>Mecze najbliższego weekendu (od piątku do poniedziałku) z Ekstraklasy, Premier League, La Liga i Serie A dodają się same <b>we wtorek o 8:00</b>. Mecze Ligi Mistrzów dodaje admin.</>],
+  ["Skąd są kursy i kiedy się zmieniają?",
+    <>Kursy odświeżają się <b>codziennie o 8:00</b>. To mediana kursów bukmacherów europejskich z serwisu {ODDS_API}, więc mogą różnić się o kilka setnych od polskich bukmacherów. Strzałka ▲ lub ▼ przy kursie pokazuje, że od dodania meczu kurs wzrósł lub spadł.</>],
+  ["Kiedy pojawiają się wyniki?",
+    <>Codziennie <b>o 18:30 i 23:15</b> wyniki zakończonych meczów wpisują się same, a razem z nimi rozliczają się typy, tabela, gwiazdki i podsumowanie kolejki.</>],
+  ["Co, gdy mecz zostanie przełożony albo czegoś brakuje?",
+    <>Jeśli wyniku nie ma jeszcze w serwisie (np. mecz się przedłużył albo został przełożony), pojawi się przy kolejnej aktualizacji albo wpisze go admin. Admin może w każdej chwili poprawić mecz, kurs lub wynik ręcznie. Wszystkie godziny są w czasie polskim.</>],
 ];
-
-function RuleCard({ icon, bg, title, text }) {
-  return (
-    <div className="rc" style={{ marginBottom: 8 }}>
-      <div className="rrow">
-        <div className="ric" style={{ background: bg }}>{icon}</div>
-        <div><div className="rtit">{title}</div><div className="rtxt">{text}</div></div>
-      </div>
-    </div>
-  );
-}
 
 // ── ZAKŁADKA REGULAMIN ────────────────────────────────────────────────────────
 export default function RulesTab({ profiles, tips, matches, leagues, userId, couponPicks = [], couponOdds = {} }) {
@@ -46,6 +53,7 @@ export default function RulesTab({ profiles, tips, matches, leagues, userId, cou
     };
   }, [profiles, tips, matches, leagues]);
   const ledger = useMemo(() => buildCouponLedger(couponPicks, couponMatchesById(matches, couponOdds)), [couponPicks, matches, couponOdds]);
+  const [openQ, setOpenQ] = useState(null);
 
   // Nagroda = kwota gwarantowana + udział w puli z kuponów
   const look = {
@@ -90,23 +98,24 @@ export default function RulesTab({ profiles, tips, matches, leagues, userId, cou
         ))}
       </div>
 
-      <div className="sh" style={{ marginTop: 16 }}>Zasady gry</div>
-      {RULES.map(s => <RuleCard key={s.title} {...s} />)}
+      <div className="sh" style={{ marginTop: 16 }}>Zasady w skrócie</div>
+      <div className="cheat">
+        {CHEAT.map(([ic, txt], i) => <div key={i}><i aria-hidden="true">{ic}</i><span>{txt}</span></div>)}
+      </div>
 
-      <div className="sh" style={{ marginTop: 16 }}>Automatyczne aktualizacje</div>
-      {AUTO.map(s => <RuleCard key={s.title} {...s} />)}
-      <div className="rc" style={{ marginBottom: 8 }}>
-        <div className="rrow">
-          <div className="ric" style={{ background: "rgba(var(--ink-rgb),0.06)" }}>🔗</div>
-          <div>
-            <div className="rtit">Źródło danych</div>
-            <div className="rtxt">
-              Mecze, kursy i wyniki pobieramy z serwisu{" "}
-              <a href="https://the-odds-api.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-light)", fontWeight: 700 }}>The Odds API</a>
-              {" "}(the-odds-api.com). Wszystkie godziny podane są w czasie polskim. Admin może w każdej chwili poprawić mecz, kurs lub wynik ręcznie.
+      <div className="sh" style={{ marginTop: 16 }}>Pytania</div>
+      <div className="qa">
+        {QA.map(([q, a], i) => {
+          const open = openQ === i;
+          return (
+            <div key={q} className={open ? "open" : ""}>
+              <button className="qa-q" aria-expanded={open} onClick={() => setOpenQ(open ? null : i)}>
+                <span>{q}</span><span className="qa-ch" aria-hidden="true">›</span>
+              </button>
+              {open && <div className="qa-a">{a}</div>}
             </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
     </>
   );
