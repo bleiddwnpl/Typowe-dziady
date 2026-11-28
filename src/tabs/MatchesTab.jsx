@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { PICK_LABELS, buildRoundSummary, plural } from "../lib";
+import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel } from "../lib";
 import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard } from "../components";
 
 // ── FINISHED MATCHES ──────────────────────────────────────────────────────────
@@ -128,6 +128,15 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
     [upcoming, finished, tips, profiles]
   );
 
+  const sorted = useMemo(() => [...upcoming].sort((a, b) =>
+    `${a.match_date} ${a.match_time}`.localeCompare(`${b.match_date} ${b.match_time}`)), [upcoming]);
+  const rounds = useMemo(() => [...new Set(sorted.map(m => m.round).filter(Boolean))], [sorted]);
+  const days = useMemo(() => {
+    const map = new Map();
+    sorted.forEach(m => { if (!map.has(m.match_date)) map.set(m.match_date, []); map.get(m.match_date).push(m); });
+    return [...map.entries()];
+  }, [sorted]);
+
   return (
     <>
       {summary && activeLg && (
@@ -150,13 +159,22 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
       )}
 
       {upcoming.length > 0 && <>
-        <div className="sh" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span>Nadchodzące</span>
-          {missingCount > 0 && <span style={{ color: "var(--loss)", letterSpacing: 0, textTransform: "none", fontSize: 12 }}>{missingCount} bez typu</span>}
+        {/* Nagłówek: kolejka i zakres dat, pod nim mecze pogrupowane po dniach (godzina jest na karcie) */}
+        <div className="up-head">
+          <b>{rounds.length <= 2 ? rounds.join(" i ") : "Nadchodzące"}</b>
+          <span>
+            {dateRangeLabel(sorted[0].match_date, sorted[sorted.length - 1].match_date)}
+            {missingCount > 0 && <> · <i>{missingCount} bez typu</i></>}
+          </span>
         </div>
-        {upcoming.map(match => (
-          <MatchCard key={match.id} match={match} tip={myTip(match.id)} stats={tipStats[match.id]} tips={tips}
-            profiles={profiles} userId={userId} onTip={onTip} onLocked={onLocked} />
+        {days.map(([day, ms]) => (
+          <div key={day}>
+            <div className="up-day">{dayLabel(day)}</div>
+            {ms.map(match => (
+              <MatchCard key={match.id} match={match} tip={myTip(match.id)} stats={tipStats[match.id]} tips={tips}
+                profiles={profiles} userId={userId} onTip={onTip} onLocked={onLocked} />
+            ))}
+          </div>
         ))}
       </>}
 
