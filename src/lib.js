@@ -396,6 +396,37 @@ export function buildAllRoundStars(profiles, tips, matches, leagues) {
   return out;
 }
 
+// ── DZIAD MIESIĄCA ────────────────────────────────────────────────────────────
+// Gracz z najmniejszą liczbą punktów w miesiącu (wszystkie ligi). Liczą się tylko ci, którzy oddali
+// w tym miesiącu choć jeden typ. Przy remisie Dziadów jest kilku. Ogłoszenie wisi przez pierwsze dni kolejnego miesiąca.
+export const DZIAD_DAYS = 7;
+export const previousMonthKey = todayIso => {
+  const [y, m] = todayIso.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+};
+export function buildMonthDziad(profiles, tips, matches, monthKey) {
+  const ms = matches.filter(m => m.status === "finished" && m.match_date?.startsWith(monthKey));
+  if (ms.length === 0) return null;
+  const ids = new Set(ms.map(m => m.id));
+  const rows = profiles.map(p => {
+    const ts = tips.filter(t => t.user_id === p.id && ids.has(t.match_id));
+    return { profile: p, tips: ts.length, correct: ts.filter(t => t.points > 0).length, pts: Math.round(ts.reduce((s, t) => s + (t.points || 0), 0) * 100) / 100 };
+  }).filter(r => r.tips > 0)
+    .sort((a, b) => a.pts - b.pts || a.profile.name.localeCompare(b.profile.name, "pl"));
+  if (rows.length < 2) return null;
+  const dziady = rows.filter(r => r.pts === rows[0].pts);
+  return {
+    monthKey,
+    month: MONTHS_GEN[Number(monthKey.slice(5, 7)) - 1],   // „listopada”
+    inMonth: MONTHS_LOC[Number(monthKey.slice(5, 7)) - 1], // „w listopadzie”
+    nextMonth: MONTHS_NOM[Number(monthKey.slice(5, 7)) % 12],  // „grudzień”
+    matchCount: ms.length,
+    playerCount: rows.length,
+    dziady,
+    above: rows.slice(dziady.length, dziady.length + 2),  // „tuż nad kreską”
+  };
+}
+
 // ── TEKSTY ────────────────────────────────────────────────────────────────────
 // Polska odmiana: 1 głos, 2 głosy, 5 głosów (też 12–14 → „głosów”)
 export const plural = (n, one, few, many) => {
@@ -405,6 +436,8 @@ export const plural = (n, one, few, many) => {
 };
 
 // Nagłówki listy meczów: „Dziś · sobota 28.11”, „28–30 listopada”
+const MONTHS_LOC = ["w styczniu", "w lutym", "w marcu", "w kwietniu", "w maju", "w czerwcu", "w lipcu", "w sierpniu", "we wrześniu", "w październiku", "w listopadzie", "w grudniu"];
+const MONTHS_NOM = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
 const MONTHS_GEN = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
 const WEEKDAYS = ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"];
 export const dayLabel = (iso, todayIso = warsawNowKey().slice(0, 10)) => {
