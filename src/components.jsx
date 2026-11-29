@@ -256,7 +256,8 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
         </div>
         <div className="odds">
           {["home", "draw", "away"].map(pick => (
-            <button key={pick} className={`odd ${tip?.pick === pick && !lck ? "sel" : ""} ${lck && tip?.pick !== pick ? "no" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck}>
+            <button key={pick} className={`odd ${tip?.pick === pick && !lck ? "sel" : ""} ${lck && tip?.pick !== pick ? "no" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck}
+              aria-pressed={tip?.pick === pick} title={tip?.pick === pick && !lck ? "Dotknij ponownie, żeby cofnąć typ" : undefined}>
               <div className="ol">{PICK_LABELS[pick]}</div>
               <div className="ov">{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
               <OddsTrend match={match} pick={pick} />
@@ -351,7 +352,7 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
             {["home", "draw", "away"].map(pick => {
               const isSel = tip?.pick === pick && !lck;
               return (
-                <button key={pick} className={`odd ${lck && tip?.pick !== pick ? "no" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck}
+                <button key={pick} className={`odd ${lck && tip?.pick !== pick ? "no" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck} aria-pressed={tip?.pick === pick}
                   style={isSel ? { background: `rgba(${ft.colorRgb},0.15)`, borderColor: ft.color } : {}}>
                   <div className="ol" style={isSel ? { color: ft.textColor } : {}}>{PICK_LABELS[pick]}</div>
                   <div className="ov" style={isSel ? { color: ft.textColor } : {}}>{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
