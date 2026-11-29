@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { supabase, PICK_LABELS, TEAM_LOGOS, isMatchLocked, scorePick, SPECIAL_EXACT_MULT } from "./lib";
+import { supabase, PICK_LABELS, TEAM_LOGOS, isMatchLocked, scorePick, SPECIAL_EXACT_MULT, hasPred } from "./lib";
 
 // Supabase zwraca maks. 1000 wierszy naraz — rosnące tabele pobieramy stronami.
 // `query` musi mieć stałą kolejność (order), inaczej strony mogłyby się na siebie nakładać.
@@ -122,6 +122,10 @@ export function useAppData(user, profile) {
         // Po wpisaniu wyniku przychodzą też typy innych graczy, których jeszcze nie mamy
         setTips(prev => prev.some(x => x.id === t.id) ? prev.map(x => x.id === t.id ? t : x) : [...prev, t]);
       })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "tips" }, ({ old }) => {
+        // Cofnięty typ (np. na drugim telefonie tego samego gracza)
+        if (old?.id) setTips(prev => prev.filter(x => x.id !== old.id));
+      })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, []);
@@ -163,10 +167,24 @@ export function useAppData(user, profile) {
     return true;
   };
 
+  // Ponowne dotknięcie wybranego kursu cofa typ (tylko przed meczem; bazę pilnuje polityka tips_delete_own_before_kickoff)
+  const removeTip = async matchId => {
+    const { data, error } = await supabase.from("tips").delete()
+      .eq("user_id", user.id).eq("match_id", matchId).select();
+    if (error || !data?.length) { showToast("⚠️ Nie udało się cofnąć typu"); return false; }
+    setTips(prev => prev.filter(t => !(t.user_id === user.id && t.match_id === matchId)));
+    showToast("Typ cofnięty");
+    loadStats();
+    statsChannelRef.current?.send({ type: "broadcast", event: "changed", payload: {} });
+    return true;
+  };
+
   // pred = { home, away } — dokładny wynik w meczu specjalnym (1/X/2 wynika z niego)
   const placeTip = async (matchId, pick, pred = null) => {
     const match = matches.find(m => m.id === matchId);
     if (!match || isMatchLocked(match)) { showToast("⛔ Typowanie zamknięte"); return false; }
+    const mine = tips.find(t => t.user_id === user.id && t.match_id === matchId);
+    if (!pred && mine && mine.pick === pick && !hasPred(mine)) return removeTip(matchId);
     if (pred) pick = scorePick(pred.home, pred.away);
     const row = { user_id: user.id, match_id: matchId, pick, points: 0, ...(pred ? { pred_home: pred.home, pred_away: pred.away } : {}) };
     const { data, error } = await supabase.from("tips")
