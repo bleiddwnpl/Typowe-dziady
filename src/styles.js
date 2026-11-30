@@ -45,12 +45,14 @@ body { background:var(--bg); font-family:'Inter',sans-serif; }
 .lg-eye { position:absolute; right:6px; top:50%; transform:translateY(-50%); height:38px; padding:0 12px; border:none; border-radius:10px; background:transparent; color:rgba(var(--ink-rgb),0.6); font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; }
 .lg-eye:hover { background:rgba(var(--ink-rgb),0.06); }
 .lg-err { margin:-2px 0 12px; padding:10px 12px; border-radius:12px; background:rgba(var(--loss-rgb),0.12); color:#ff8a80; font-size:13.5px; font-weight:500; }
+.lg-ok { margin:-2px 0 14px; padding:10px 12px; border-radius:12px; background:rgba(var(--win-rgb),0.14); color:#7ee29a; font-size:14px; font-weight:500; line-height:1.45; }
 .lg-cta { width:100%; height:52px; border:none; border-radius:14px; background:var(--ink); color:var(--bg); font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 0.1s, opacity 0.15s; }
 .lg-cta:active { transform:scale(0.98); }
 .lg-cta:disabled { opacity:0.6; cursor:default; }
 .lg-spin { width:20px; height:20px; border-radius:50%; border:2.5px solid rgba(var(--bg-rgb),0.25); border-top-color:var(--bg); animation:lgspin 0.8s linear infinite; }
 @keyframes lgspin { to { transform:rotate(360deg); } }
 .lg-switch { margin-top:14px; text-align:center; font-size:14px; color:rgba(var(--ink-rgb),0.6); }
+.lg-resend { margin-bottom:10px; }
 .lg-link { border:none; background:none; padding:0; font-family:inherit; font-size:13px; font-weight:600; color:rgba(var(--ink-rgb),0.7); cursor:pointer; text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(var(--ink-rgb),0.3); }
 .lg-link.strong { font-size:14px; color:var(--ink); }
 .lg-help { margin-top:20px; text-align:center; font-size:13px; line-height:1.6; color:rgba(var(--ink-rgb),0.55); }
