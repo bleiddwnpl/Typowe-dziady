@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked } from "./lib";
+import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked, AUTH_LINK, recoveryFlag } from "./lib";
 import { css } from "./styles";
 import { ClubAvatar, TeamPicker, NavIcon, PitchMark, NickEditor } from "./components";
 import { useAppData } from "./useAppData";
-import AuthScreen from "./AuthScreen";
+import AuthScreen, { NewPasswordScreen } from "./AuthScreen";
 import ErrorBoundary from "./ErrorBoundary";
 import MatchesTab from "./tabs/MatchesTab";
 import LeaderboardTab from "./tabs/LeaderboardTab";
@@ -238,20 +238,25 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [checking, setChecking] = useState(true);
+  // Wejście z linku „Nie pamiętam hasła”: najpierw ekran nowego hasła, potem aplikacja
+  const [recovery, setRecovery] = useState(() => AUTH_LINK.recovery || recoveryFlag.get());
 
   const loadProfile = async u => {
     const { data } = await supabase.from("profiles").select("*").eq("id", u.id).single();
     setProfile(data); setUser(u); setChecking(false);
   };
 
+  const endRecovery = () => { recoveryFlag.clear(); setRecovery(false); };
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) loadProfile(session.user);
-      else setChecking(false);
+      else { endRecovery(); setChecking(false); }
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") { recoveryFlag.set(); setRecovery(true); if (session?.user) loadProfile(session.user); }
       if (event === "SIGNED_IN" && session?.user) loadProfile(session.user);
-      if (event === "SIGNED_OUT") { setUser(null); setProfile(null); setChecking(false); }
+      if (event === "SIGNED_OUT") { endRecovery(); setUser(null); setProfile(null); setChecking(false); }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -260,9 +265,11 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      {user
-        ? <MainApp user={user} profile={profile} onLogout={() => supabase.auth.signOut()} />
-        : <AuthScreen onAuth={u => loadProfile(u)} />}
+      {user && recovery
+        ? <NewPasswordScreen email={user.email} onDone={endRecovery} />
+        : user
+          ? <MainApp user={user} profile={profile} onLogout={() => supabase.auth.signOut()} />
+          : <AuthScreen onAuth={u => { endRecovery(); loadProfile(u); }} linkError={AUTH_LINK.error} />}
     </ErrorBoundary>
   );
 }
