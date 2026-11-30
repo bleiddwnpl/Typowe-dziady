@@ -3,6 +3,32 @@ import { createClient } from "@supabase/supabase-js";
 // ── SUPABASE ──────────────────────────────────────────────────────────────────
 const SUPABASE_URL = "https://lutrkrahqwumjlsatzzd.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1dHJrcmFocXd1bWpsc2F0enpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1OTM5NTIsImV4cCI6MjEwMDE2OTk1Mn0.qx7b31OQXzBxiOen1I9y9szePuO8fVonQxtEJPJ51Rg";
+// ── LINK Z MAILA „NIE PAMIĘTAM HASŁA” ─────────────────────────────────────────
+// Adres strony trzeba odczytać, zanim Supabase go przetworzy i wyczyści.
+// Znacznik w sessionStorage sprawia, że ekran nowego hasła wraca także po odświeżeniu strony.
+const RECOVERY_KEY = "td-password-recovery";
+export const recoveryFlag = {
+  get: () => { try { return sessionStorage.getItem(RECOVERY_KEY) === "1"; } catch { return false; } },
+  set: () => { try { sessionStorage.setItem(RECOVERY_KEY, "1"); } catch { /* przeglądarka blokuje pamięć */ } },
+  clear: () => { try { sessionStorage.removeItem(RECOVERY_KEY); } catch { /* przeglądarka blokuje pamięć */ } },
+};
+
+function readAuthLink() {
+  if (typeof window === "undefined") return { recovery: false, error: null };
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(window.location.search);
+  const error = hash.get("error_code") || hash.get("error") || query.get("error_code") || query.get("error");
+  if (error) {
+    // Wygasły albo już użyty link: czyścimy adres, żeby komunikat nie wracał po odświeżeniu
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* bez znaczenia */ }
+    return { recovery: false, error };
+  }
+  const recovery = hash.get("type") === "recovery";
+  if (recovery) recoveryFlag.set();
+  return { recovery, error: null };
+}
+export const AUTH_LINK = readAuthLink();
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ── ZASOBY ────────────────────────────────────────────────────────────────────
