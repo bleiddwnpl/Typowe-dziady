@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS,
   JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend, isMatchLocked } from "../lib";
-import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard, JokerCard } from "../components";
+import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard, JokerCard, WithJoker } from "../components";
 
 // ── FINISHED MATCHES ──────────────────────────────────────────────────────────
 function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
@@ -40,12 +40,12 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
                 </div>
                 <div className="mb2">
                   <div className="tms">
-                    <div className="tm"><TeamLogo name={match.home} size={28} /><span className="tn">{match.home}</span></div>
+                    <div className="tm"><WithJoker on={jk && tip.pick === "home"} dim={!isCor}><TeamLogo name={match.home} size={28} /></WithJoker><span className="tn">{match.home}</span></div>
                     <div className="vs-sep">
                       <div style={{ fontSize: 10, color: "rgba(var(--ink-rgb),0.4)", textTransform: "uppercase", letterSpacing: 1, textAlign: "center" }}>Wynik</div>
                       <div className="vs-result">{match.score_home != null ? `${match.score_home}:${match.score_away}` : PICK_LABELS[match.result]}</div>
                     </div>
-                    <div className="tm r"><TeamLogo name={match.away} size={28} /><span className="tn">{match.away}</span></div>
+                    <div className="tm r"><WithJoker on={jk && tip.pick === "away"} dim={!isCor}><TeamLogo name={match.away} size={28} /></WithJoker><span className="tn">{match.away}</span></div>
                   </div>
                   <div className="odds">
                     {["home","draw","away"].map(pick => (
