@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel } from "./lib";
+import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, jokerWin, jokerLoss } from "./lib";
 
 // Wspólne elementy interfejsu używane przez kilka zakładek
 
@@ -188,13 +188,44 @@ export function PollCard({ poll, options, votes, userId, onVote }) {
   );
 }
 
+// ── JOKER ────────────────────────────────────────────────────────────────────
+// Mała karta do gry z napisem ×3. size: xs (przy nicku) | sm (na karcie meczu) | lg (pasek nad meczami)
+export function JokerCard({ size = "sm", dim = false }) {
+  return <span className={`jk-card ${size} ${dim ? "dim" : ""}`} aria-hidden="true"><i>×{JOKER_MULT}</i></span>;
+}
+
+// Wiersz „Twój typ” z przyciskiem jokera (joker = wynik jokerFor z lib)
+function TipRow({ match, tip, joker, onJoker, style }) {
+  const here = joker?.state === "here";
+  const base = parseFloat(match[`odds_${tip.pick}`]);
+  const win = jokerWin(match, tip.pick).toFixed(2);
+  const canJoker = here || joker?.state === "free" || joker?.state === "elsewhere";
+  return (
+    <div className={`tipok jk-row ${here ? "on" : ""}`} style={here ? {} : style}>
+      <span className="jk-txt">
+        {here
+          ? <>✓ Typ: {PICK_LABELS[tip.pick]} z jokerem · {base.toFixed(2)} × {JOKER_MULT}
+              <small>Trafisz: <b>+{win}</b> · Pudło: <em>−{jokerLoss(match, tip.pick).toFixed(2)}</em> pkt</small></>
+          : <>✓ Typ: {PICK_LABELS[tip.pick]} · +{base.toFixed(2)} pkt</>}
+      </span>
+      {canJoker && (
+        <button className={`jk-btn ${here ? "on" : ""} ${joker.state === "elsewhere" ? "away" : ""}`} onClick={() => onJoker?.(match.id, !here)}
+          aria-pressed={here} title={here ? "Zdejmij jokera" : joker.state === "elsewhere" ? "Przenieś jokera na ten mecz" : "Zagraj jokera na ten mecz"}>
+          <JokerCard dim={joker.state === "elsewhere"} />
+          <span>{here ? "Zdejmij" : joker.state === "elsewhere" ? `Przenieś · +${win}` : `+${win} pkt`}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ── ODSŁONIĘTE TYPY (po rozpoczęciu meczu) ────────────────────────────────────
 export function PickReveal({ match, tips, profiles, userId }) {
   const matchTips = tips.filter(t => t.match_id === match.id);
   const byPick = { home: [], draw: [], away: [] };
   matchTips.forEach(t => {
     const p = profiles.find(pr => pr.id === t.user_id);
-    if (p && byPick[t.pick]) byPick[t.pick].push(p);
+    if (p && byPick[t.pick]) byPick[t.pick].push({ ...p, joker: !!t.joker });
   });
   const tipped = new Set(matchTips.map(t => t.user_id));
   const missing = profiles.filter(p => !tipped.has(p.id));
@@ -214,6 +245,7 @@ export function PickReveal({ match, tips, profiles, userId }) {
                 <div key={p.id} className={`pwho ${p.id === userId ? "me" : ""}`}>
                   <ClubAvatar favoriteTeam={p.favorite_team} name={p.name} size={18} />
                   <span>{p.name}</span>
+                  {p.joker && <JokerCard size="xs" />}
                 </div>
               ))}
             </div>
@@ -227,7 +259,7 @@ export function PickReveal({ match, tips, profiles, userId }) {
 
 // ── KARTA NADCHODZĄCEGO MECZU ─────────────────────────────────────────────────
 // Sama wybiera wygląd: zwykła karta albo duża karta wyróżnionego klubu
-export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, onLocked }) {
+export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, onLocked, joker = { state: "none" }, onJoker }) {
   const lck = isMatchLocked(match);
   const featured = getFeaturedTeam(match, tip?.pick);
 
@@ -244,10 +276,12 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
     </>
   );
 
-  if (featured) return <FeaturedMatchCard match={match} tip={tip} onTip={onTip} lck={lck} featured={featured} bottom={bottom} />;
+  const jokerHere = joker.state === "here";
+  if (featured) return <FeaturedMatchCard match={match} tip={tip} onTip={onTip} lck={lck} featured={featured} bottom={bottom} joker={joker} onJoker={onJoker} />;
 
   return (
-    <div className="mc">
+    <div className={`mc ${jokerHere ? "jk" : ""}`}>
+      {jokerHere && <span className="jk-pin"><JokerCard /></span>}
       <div className="mb2">
         <div className="tms">
           <div className="tm"><TeamLogo name={match.home} size={30} /><span className="tn">{match.home}</span></div>
@@ -261,10 +295,11 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
               <div className="ol">{PICK_LABELS[pick]}</div>
               <div className="ov">{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
               <OddsTrend match={match} pick={pick} />
+              {jokerHere && tip?.pick === pick && <span className="jk-x">×{JOKER_MULT}</span>}
             </button>
           ))}
         </div>
-        {!lck && tip && <div className="tipok">✓ Typ: {PICK_LABELS[tip.pick]} · +{parseFloat(match[`odds_${tip.pick}`]).toFixed(2)} pkt</div>}
+        {!lck && tip && <TipRow match={match} tip={tip} joker={joker} onJoker={onJoker} />}
         {bottom}
       </div>
     </div>
@@ -313,7 +348,8 @@ function SplitPhotos({ homeFt, awayFt }) {
   );
 }
 
-function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
+function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom, joker, onJoker }) {
+  const jokerHere = joker?.state === "here";
   const homeFt = FEATURED_TEAMS[match.home], awayFt = FEATURED_TEAMS[match.away];
   const split = tip?.pick === "draw" && !!homeFt && !!awayFt;
   const neutral = !tip;
@@ -338,6 +374,7 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
           <div style={{ position: "absolute", inset: 0, background: split
             ? `linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(10,10,10,0.55) 60%, ${ft.bgDark} 100%)`
             : `linear-gradient(180deg, rgba(${ft.colorRgb},${neutral ? 0.03 : 0.12}) 0%, rgba(var(--bg-rgb),0.3) 50%, ${ft.bgDark} 100%)` }} />
+          {jokerHere && <span className="jk-pin photo"><JokerCard size="lg" /></span>}
           <div style={{ position: "absolute", bottom: 12, left: 14, right: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} />
             <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}>
@@ -357,14 +394,14 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom }) {
                   <div className="ol" style={isSel ? { color: ft.textColor } : {}}>{PICK_LABELS[pick]}</div>
                   <div className="ov" style={isSel ? { color: ft.textColor } : {}}>{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
                   <OddsTrend match={match} pick={pick} />
+                  {jokerHere && tip?.pick === pick && <span className="jk-x">×{JOKER_MULT}</span>}
                 </button>
               );
             })}
           </div>
           {!lck && tip && (
-            <div style={{ marginTop: 10, background: `rgba(${ft.colorRgb},0.1)`, border: `1px solid rgba(${ft.colorRgb},0.3)`, borderRadius: 10, padding: "8px 12px", fontSize: 13, color: ft.textColor, fontWeight: 600 }}>
-              ✓ Typ: {PICK_LABELS[tip.pick]} · +{parseFloat(match[`odds_${tip.pick}`]).toFixed(2)} pkt
-            </div>
+            <TipRow match={match} tip={tip} joker={joker} onJoker={onJoker}
+              style={{ background: `rgba(${ft.colorRgb},0.1)`, borderColor: `rgba(${ft.colorRgb},0.3)`, color: ft.textColor }} />
           )}
           {bottom}
         </div>
