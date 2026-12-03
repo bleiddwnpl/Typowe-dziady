@@ -545,6 +545,28 @@ export const weekendLabel = wk => {
     : `${f(wk, { day: "numeric", month: "long" })} – ${f(end, { day: "numeric", month: "long" })}`;
 };
 
+// ── JOKER ─────────────────────────────────────────────────────────────────────
+// Jeden joker na weekend (mecze pt–pn, wszystkie ligi razem). Kładzie się go na swój typ.
+// Trafienie: kurs × 3. Pudło: minus kurs typu. Można go przenosić do pierwszego gwizdka meczu,
+// na którym leży. Nie działa na mecz specjalny. Zasady pilnuje też baza (funkcja set_joker).
+export const JOKER_MULT = 3;
+export const jokerWeekend = m => (m && !m.special ? weekendOf(m.match_date) : null);
+export const jokerWin = (m, pick) => Math.round(parseFloat(m[`odds_${pick}`]) * JOKER_MULT * 100) / 100;
+export const jokerLoss = (m, pick) => parseFloat(m[`odds_${pick}`]);
+
+// Mój joker w weekendzie danego meczu.
+// state: "none" (mecz bez jokera) | "free" (do zagrania) | "here" (leży na tym meczu)
+//        | "elsewhere" (leży na innym, można przenieść) | "locked" (inny mecz już trwa)
+export function jokerFor(match, myTips, matchesById) {
+  const wk = jokerWeekend(match);
+  if (!wk) return { state: "none" };
+  const tip = myTips.find(t => t.joker && jokerWeekend(matchesById.get(t.match_id)) === wk);
+  if (!tip) return { state: "free" };
+  const jm = matchesById.get(tip.match_id);
+  if (tip.match_id === match.id) return { state: "here", tip, match: jm };
+  return { state: jm.status === "finished" || isMatchLocked(jm) ? "locked" : "elsewhere", tip, match: jm };
+}
+
 // Mecze, które można dodać do kuponu danego weekendu
 export const couponMatches = (matches, leagues, wk) => {
   const ucl = new Set(leagues.filter(l => l.name === "Liga Mistrzów").map(l => l.id));
