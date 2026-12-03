@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { supabase, PICK_LABELS, TEAM_LOGOS, isMatchLocked, scorePick, SPECIAL_EXACT_MULT, hasPred } from "./lib";
+import { supabase, PICK_LABELS, TEAM_LOGOS, isMatchLocked, scorePick, SPECIAL_EXACT_MULT, hasPred, jokerWeekend, jokerWin, jokerLoss } from "./lib";
 
 // Supabase zwraca maks. 1000 wierszy naraz — rosnące tabele pobieramy stronami.
 // `query` musi mieć stałą kolejność (order), inaczej strony mogłyby się na siebie nakładać.
@@ -173,7 +173,7 @@ export function useAppData(user, profile) {
       .eq("user_id", user.id).eq("match_id", matchId).select();
     if (error || !data?.length) { showToast("⚠️ Nie udało się cofnąć typu"); return false; }
     setTips(prev => prev.filter(t => !(t.user_id === user.id && t.match_id === matchId)));
-    showToast("Typ cofnięty");
+    showToast(data[0]?.joker ? "Typ cofnięty · joker wrócił do ręki" : "Typ cofnięty");
     loadStats();
     statsChannelRef.current?.send({ type: "broadcast", event: "changed", payload: {} });
     return true;
@@ -199,9 +199,32 @@ export function useAppData(user, profile) {
     const odds = parseFloat(match[`odds_${pick}`]);
     showToast(pred
       ? `Typ: ${pred.home}:${pred.away} · dokładny wynik +${(odds * SPECIAL_EXACT_MULT).toFixed(2)} pkt`
-      : `Typ: ${PICK_LABELS[pick]} · +${odds.toFixed(2)} pkt`);
+      : data.joker
+        ? `Typ: ${PICK_LABELS[pick]} z jokerem · +${jokerWin(match, pick).toFixed(2)} albo −${jokerLoss(match, pick).toFixed(2)} pkt`
+        : `Typ: ${PICK_LABELS[pick]} · +${odds.toFixed(2)} pkt`);
     loadStats();
     statsChannelRef.current?.send({ type: "broadcast", event: "changed", payload: {} });
+    return true;
+  };
+
+  // Joker: zagranie (on = true; przenosi go z innego meczu tego weekendu) albo zdjęcie (on = false).
+  // Zasady sprawdza baza (funkcja set_joker) — komunikat błędu pochodzi stamtąd.
+  const setJoker = async (matchId, on) => {
+    const match = matches.find(m => m.id === matchId);
+    if (!match || isMatchLocked(match)) { showToast("⛔ Mecz już się zaczął"); return false; }
+    const { error } = await supabase.rpc("set_joker", { p_match_id: matchId, p_on: on });
+    if (error) { showToast(`⚠️ ${error.message || "Nie udało się zagrać jokera"}`); return false; }
+    const wk = jokerWeekend(match);
+    setTips(prev => prev.map(t => {
+      if (t.user_id !== user.id) return t;
+      if (t.match_id === matchId) return { ...t, joker: on };
+      if (on && t.joker && jokerWeekend(matches.find(m => m.id === t.match_id)) === wk) return { ...t, joker: false };
+      return t;
+    }));
+    const mine = tips.find(t => t.user_id === user.id && t.match_id === matchId);
+    showToast(on && mine
+      ? `🃏 Joker zagrany · +${jokerWin(match, mine.pick).toFixed(2)} albo −${jokerLoss(match, mine.pick).toFixed(2)} pkt`
+      : "Joker zdjęty");
     return true;
   };
 
@@ -347,7 +370,7 @@ export function useAppData(user, profile) {
   return {
     leagues, matches, tips, tipStats, profiles, polls, pollOptions, pollVotes, loading, toast, onlineUsers,
     couponPicks, couponParticipants, couponOdds,
-    actions: { saveFavoriteTeam, placeTip, castVote, refreshMatchTips, addMatch, updateMatch, saveResult, addPoll, closePoll, deletePoll,
+    actions: { saveFavoriteTeam, placeTip, setJoker, castVote, refreshMatchTips, addMatch, updateMatch, saveResult, addPoll, closePoll, deletePoll,
       toggleCouponPick, reloadCoupon: loadCoupon, changeNick, syncOdds },
   };
 }
