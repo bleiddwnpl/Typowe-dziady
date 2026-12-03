@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
-import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS } from "../lib";
-import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard } from "../components";
+import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS,
+  JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend, isMatchLocked } from "../lib";
+import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard, JokerCard } from "../components";
 
 // ── FINISHED MATCHES ──────────────────────────────────────────────────────────
 function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
@@ -18,13 +19,24 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
             const tip = myTip(match.id);
             if (match.special) return <SpecialMatchCard key={match.id} match={match} tip={tip} tips={tips} profiles={profiles} userId={userId} lck />;
             const isCor = tip?.pick === match.result;
+            const jk = !!tip?.joker;
+            const pts = parseFloat(tip?.points) || 0;
             return (
-              <div key={match.id} className="mc" style={{ opacity: 0.85 }}>
+              <div key={match.id} className={`mc ${jk ? (isCor ? "jk" : "jk-burn") : ""}`} style={{ opacity: jk ? 1 : 0.85 }}>
                 <div className="mt2">
                   <span style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.4)", fontWeight: 600 }}>{match.round}</span>
-                  <span className={isCor && tip ? "res-w" : tip ? "res-l" : "res-n"}>
-                    {tip ? (isCor ? `+${parseFloat(match[`odds_${tip.pick}`]).toFixed(2)} pkt ✓` : "0 pkt ✗") : "Brak typu"}
-                  </span>
+                  {jk ? (
+                    <span className={`res-jk ${isCor ? "" : "burn"}`}>
+                      <JokerCard size="xs" dim={!isCor} />
+                      {isCor
+                        ? `+${pts.toFixed(2)} pkt ✓ (${parseFloat(match[`odds_${tip.pick}`]).toFixed(2)} × ${JOKER_MULT})`
+                        : `${pts.toFixed(2).replace("-", "−")} pkt ✗ · joker spalony`}
+                    </span>
+                  ) : (
+                    <span className={isCor && tip ? "res-w" : tip ? "res-l" : "res-n"}>
+                      {tip ? (isCor ? `+${parseFloat(match[`odds_${tip.pick}`]).toFixed(2)} pkt ✓` : "0 pkt ✗") : "Brak typu"}
+                    </span>
+                  )}
                 </div>
                 <div className="mb2">
                   <div className="tms">
@@ -40,6 +52,7 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
                       <button key={pick} className={`odd ${pick === match.result ? "ok" : tip?.pick === pick ? "no" : ""}`} disabled>
                         <div className="ol">{PICK_LABELS[pick]}</div>
                         <div className="ov" style={{ color: pick === match.result ? "var(--win)" : "rgba(var(--ink-rgb),0.3)" }}>{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
+                        {jk && tip.pick === pick && <span className="jk-x" style={isCor ? undefined : { filter: "grayscale(1)", opacity: 0.6 }}>×{JOKER_MULT}</span>}
                       </button>
                     ))}
                   </div>
@@ -50,6 +63,47 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── PASEK JOKERA (nad meczami) ────────────────────────────────────────────────
+const WD_SHORT = ["nd.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."];
+const kickoffShort = m => `${WD_SHORT[new Date(`${m.match_date}T12:00:00Z`).getUTCDay()]} ${m.match_time?.slice(0, 5)}`;
+
+function JokerBar({ tip, match }) {
+  if (!tip) return (
+    <div className="jk-bar">
+      <JokerCard size="lg" />
+      <div><div className="t">Joker na ten weekend</div>
+        <div className="s">Dotknij <b>×{JOKER_MULT}</b> przy swoim typie. Trafisz: potrójne punkty. Pudło: minus kurs.</div></div>
+      <span className="tag">1 do zagrania</span>
+    </div>
+  );
+  const label = `${match.home} – ${match.away}`;
+  const win = jokerWin(match, tip.pick).toFixed(2), loss = jokerLoss(match, tip.pick).toFixed(2);
+  if (match.status === "finished") {
+    const hit = tip.pick === match.result;
+    return (
+      <div className={`jk-bar ${hit ? "" : "used"}`}>
+        <JokerCard size="lg" dim={!hit} />
+        <div><div className="t">{hit ? "Joker trafiony" : "Joker spalony"}: {label}</div>
+          <div className="s">{hit ? <>Typ {PICK_LABELS[tip.pick]} wszedł: <b>+{win} pkt</b>.</> : <>Typ {PICK_LABELS[tip.pick]} nie wszedł: <b style={{ color: "var(--loss)" }}>−{loss} pkt</b>.</>}</div></div>
+      </div>
+    );
+  }
+  if (isMatchLocked(match)) return (
+    <div className="jk-bar used">
+      <JokerCard size="lg" />
+      <div><div className="t">Joker w grze: {label}</div>
+        <div className="s">Typ {PICK_LABELS[tip.pick]}. Trafisz: <b>+{win}</b>, pudło: <b style={{ color: "var(--loss)" }}>−{loss} pkt</b>.</div></div>
+    </div>
+  );
+  return (
+    <div className="jk-bar">
+      <JokerCard size="lg" />
+      <div><div className="t">Joker: {label}</div>
+        <div className="s">Typ {PICK_LABELS[tip.pick]}: <b>+{win}</b> albo <b style={{ color: "var(--loss)" }}>−{loss} pkt</b>. Możesz go przenieść do {kickoffShort(match)}.</div></div>
     </div>
   );
 }
@@ -176,7 +230,7 @@ function RoundSummary({ summary, leagueId, userId }) {
 }
 
 // ── ZAKŁADKA MECZE ────────────────────────────────────────────────────────────
-export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVotes, userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onLocked, missingCount, allMatches = [] }) {
+export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVotes, userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onJoker, onLocked, missingCount, allMatches = [] }) {
   const summary = useMemo(
     () => buildRoundSummary([...upcoming, ...finished], tips, profiles),
     [upcoming, finished, tips, profiles]
@@ -190,6 +244,18 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
     sorted.forEach(m => { if (!map.has(m.match_date)) map.set(m.match_date, []); map.get(m.match_date).push(m); });
     return [...map.entries()];
   }, [sorted]);
+
+  // Joker: moje typy i mecze po id (joker obejmuje wszystkie ligi weekendu)
+  const myTips = useMemo(() => tips.filter(t => t.user_id === userId), [tips, userId]);
+  const byId = useMemo(() => new Map(allMatches.map(m => [m.id, m])), [allMatches]);
+  const jokerWk = currentCouponWeekend();
+  const jokerTip = myTips.find(t => t.joker && jokerWeekend(byId.get(t.match_id)) === jokerWk);
+  const jokerMatch = jokerTip ? byId.get(jokerTip.match_id) : null;
+  // Pasek pokazujemy w lidze, która gra w ten weekend (albo w której leży joker)
+  const showJokerBar = jokerMatch
+    ? jokerMatch.league_id === activeLg?.id || upcoming.some(m => jokerWeekend(m) === jokerWk)
+    : upcoming.some(m => jokerWeekend(m) === jokerWk && !isMatchLocked(m));
+  const jokerBar = showJokerBar ? <JokerBar tip={jokerTip} match={jokerMatch} /> : null;
 
   // Dziad poprzedniego miesiąca — przez pierwsze dni nowego miesiąca, we wszystkich ligach
   const today = warsawNowKey().slice(0, 10);
@@ -229,17 +295,20 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
             {missingCount > 0 && <> · <i>{missingCount} bez typu</i></>}
           </span>
         </div>
+        {jokerBar}
         {days.map(([day, ms]) => (
           <div key={day}>
             <div className="up-day">{dayLabel(day)}</div>
             {ms.map(match => (
               <MatchCard key={match.id} match={match} tip={myTip(match.id)} stats={tipStats[match.id]} tips={tips}
-                profiles={profiles} userId={userId} onTip={onTip} onLocked={onLocked} />
+                profiles={profiles} userId={userId} onTip={onTip} onLocked={onLocked}
+                joker={jokerFor(match, myTips, byId)} onJoker={onJoker} />
             ))}
           </div>
         ))}
       </>}
 
+      {upcoming.length === 0 && jokerBar}
       {finished.length > 0 && <FinishedMatches matches={finished} myTip={myTip} tips={tips} profiles={profiles} userId={userId} />}
     </>
   );
