@@ -563,16 +563,16 @@ button, input, select, textarea { font-family:inherit; }
 .jk-btn.away { background:rgba(var(--ink-rgb),0.05); border-color:rgba(var(--ink-rgb),0.15); color:rgba(var(--ink-rgb),0.6); }
 .jk-btn.on { background:transparent; border-color:rgba(var(--gold-rgb),0.4); color:rgba(253,230,138,0.85); font-weight:700; }
 
-.jk-bar { display:flex; align-items:center; gap:14px; margin:30px 0 4px; padding:12px 14px 12px 12px; border-radius:var(--r-lg);
+.jk-bar { position:relative; display:flex; align-items:center; gap:14px; margin:36px 0 44px; padding:12px 14px 12px 12px; border-radius:var(--r-lg);
   background:linear-gradient(100deg, rgba(var(--gold-rgb),0.13), rgba(var(--gold-rgb),0.03) 70%); border:1px solid rgba(var(--gold-rgb),0.3); }
-/* Karta w pasku: duża, przechylona, wystaje za górną krawędź paska */
-.jk-bar > .jk-card { width:68px; height:94px; border-radius:8px; margin:-38px 8px -8px -2px; transform:rotate(-11deg); z-index:1;
-  box-shadow:0 10px 24px rgba(0,0,0,0.6), 0 0 22px rgba(var(--gold-rgb),0.25), inset 0 0 0 2.5px rgba(var(--gold-rgb),0.95); }
-.jk-bar > .jk-card i { font-size:18px; line-height:20px; padding:1px 7px; right:-10px; bottom:-7px; }
+/* Karta w pasku: duża, przechylona, wystaje nad i pod pasek */
+.jk-bar > .jk-card { width:88px; height:122px; border-radius:9px; margin:-42px 10px -42px -4px; transform:rotate(-11deg); z-index:1;
+  box-shadow:0 12px 28px rgba(0,0,0,0.6), 0 0 26px rgba(var(--gold-rgb),0.28), inset 0 0 0 3px rgba(var(--gold-rgb),0.95); }
+.jk-bar > .jk-card i { font-size:21px; line-height:22px; padding:1px 8px; right:-11px; bottom:-8px; }
 .jk-bar .t { font-size:14px; font-weight:800; color:var(--ink); }
 .jk-bar .s { font-size:12px; color:rgba(var(--ink-rgb),0.6); margin-top:2px; line-height:1.4; }
 .jk-bar .s b { color:var(--gold); font-weight:700; }
-.jk-bar .tag { margin-left:auto; flex-shrink:0; align-self:flex-start; font-size:11px; font-weight:800; color:#2a1a00; background:var(--gold); border-radius:999px; padding:3px 9px; }
+.jk-bar .tag { position:absolute; top:-10px; right:12px; flex-shrink:0; font-size:11px; font-weight:800; color:#2a1a00; background:var(--gold); border-radius:999px; padding:3px 9px; }
 .jk-bar.used { background:rgba(var(--ink-rgb),0.03); border-color:rgba(var(--ink-rgb),0.1); }
 .res-jk { font-size:12px; font-weight:800; color:var(--gold); display:inline-flex; align-items:center; gap:6px; }
 .pwho .jk-card { margin-left:auto; }
