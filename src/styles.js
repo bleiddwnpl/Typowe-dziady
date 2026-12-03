@@ -532,4 +532,45 @@ button, input, select, textarea { font-family:inherit; }
 .score-in label { flex:1; display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:rgba(var(--ink-rgb),0.6); }
 .score-in .mi { margin-bottom:0; text-align:center; font-size:22px; font-weight:700; }
 .score-in b { font-size:24px; color:rgba(var(--ink-rgb),0.4); padding-bottom:10px; }
+
+/* ── JOKER ── */
+.jk-card { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:20px; height:27px; border-radius:4px; transform:rotate(-8deg);
+  background:linear-gradient(150deg,#ffe9a8 0%,#fbbf24 45%,#d48a06 100%); box-shadow:0 2px 6px rgba(0,0,0,0.45), inset 0 0 0 1.5px rgba(255,255,255,0.55), inset 0 0 0 3px rgba(120,70,0,0.25); }
+.jk-card i { font-style:normal; font-family:'Bebas Neue',sans-serif; font-size:13px; line-height:1; color:#2a1a00; letter-spacing:0.2px; transform:translateY(1px); }
+.jk-card.xs { width:13px; height:17px; border-radius:3px; transform:rotate(-6deg); box-shadow:0 1px 3px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.5); }
+.jk-card.xs i { font-size:9px; }
+.jk-card.lg { width:34px; height:46px; border-radius:6px; transform:rotate(-9deg); }
+.jk-card.lg i { font-size:20px; }
+.jk-card.dim { filter:grayscale(1) brightness(0.8); opacity:0.55; }
+
+.mc.jk { position:relative; border-color:rgba(var(--gold-rgb),0.7); box-shadow:0 0 0 1px rgba(var(--gold-rgb),0.35), 0 10px 30px rgba(var(--gold-rgb),0.12); background:linear-gradient(180deg, rgba(var(--gold-rgb),0.07), rgba(var(--ink-rgb),0.03) 55%); }
+.mc.jk { overflow:visible; }
+.jk-pin { position:absolute; top:-10px; right:14px; z-index:2; pointer-events:none; }
+.jk-pin.photo { top:12px; right:14px; }
+.jk-x { position:absolute; top:-7px; right:-5px; padding:1px 5px; border-radius:6px; background:var(--gold); color:#2a1a00; font-family:'Bebas Neue',sans-serif; font-size:13px; line-height:16px; letter-spacing:0.3px; box-shadow:0 2px 6px rgba(0,0,0,0.4); }
+
+.tipok.jk-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 6px 6px 12px; min-height:40px; }
+.jk-txt { min-width:0; }
+.jk-txt small { display:block; margin-top:2px; font-size:11.5px; font-weight:600; color:rgba(var(--ink-rgb),0.7); }
+.jk-txt small b { color:var(--win) !important; }
+.jk-txt small em { font-style:normal; font-weight:800; color:var(--loss); }
+.mc.jk-burn { border-color:rgba(var(--loss-rgb),0.45); background:linear-gradient(180deg, rgba(var(--loss-rgb),0.07), rgba(var(--ink-rgb),0.03) 55%); }
+.res-jk.burn { color:var(--loss); }
+.tipok.jk-row.on { background:rgba(var(--gold-rgb),0.14); border-color:rgba(var(--gold-rgb),0.55); color:#fde68a; }
+.tipok.jk-row.on b { color:var(--gold); font-weight:800; }
+.jk-btn { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; padding:5px 10px 5px 8px; border-radius:999px; cursor:pointer; font-family:inherit;
+  background:rgba(var(--gold-rgb),0.12); border:1px solid rgba(var(--gold-rgb),0.45); color:var(--gold); font-size:12px; font-weight:800; transition:all 0.15s; }
+.jk-btn:active { transform:scale(0.96); }
+.jk-btn.away { background:rgba(var(--ink-rgb),0.05); border-color:rgba(var(--ink-rgb),0.15); color:rgba(var(--ink-rgb),0.6); }
+.jk-btn.on { background:transparent; border-color:rgba(var(--gold-rgb),0.4); color:rgba(253,230,138,0.85); font-weight:700; }
+
+.jk-bar { display:flex; align-items:center; gap:14px; margin:10px 0 4px; padding:12px 14px 12px 16px; border-radius:var(--r-lg);
+  background:linear-gradient(100deg, rgba(var(--gold-rgb),0.13), rgba(var(--gold-rgb),0.03) 70%); border:1px solid rgba(var(--gold-rgb),0.3); }
+.jk-bar .t { font-size:14px; font-weight:800; color:var(--ink); }
+.jk-bar .s { font-size:12px; color:rgba(var(--ink-rgb),0.6); margin-top:2px; line-height:1.4; }
+.jk-bar .s b { color:var(--gold); font-weight:700; }
+.jk-bar .tag { margin-left:auto; flex-shrink:0; align-self:flex-start; font-size:11px; font-weight:800; color:#2a1a00; background:var(--gold); border-radius:999px; padding:3px 9px; }
+.jk-bar.used { background:rgba(var(--ink-rgb),0.03); border-color:rgba(var(--ink-rgb),0.1); }
+.res-jk { font-size:12px; font-weight:800; color:var(--gold); display:inline-flex; align-items:center; gap:6px; }
+.pwho .jk-card { margin-left:auto; }
 `;
