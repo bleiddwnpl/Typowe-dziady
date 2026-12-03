@@ -543,9 +543,12 @@ button, input, select, textarea { font-family:inherit; }
 .jk-card.dim { filter:grayscale(1) brightness(0.8); opacity:0.55; }
 
 .mc.jk { position:relative; border-color:rgba(var(--gold-rgb),0.7); box-shadow:0 0 0 1px rgba(var(--gold-rgb),0.35), 0 10px 30px rgba(var(--gold-rgb),0.12); background:linear-gradient(180deg, rgba(var(--gold-rgb),0.07), rgba(var(--ink-rgb),0.03) 55%); }
-.mc.jk { overflow:visible; }
-.jk-pin { position:absolute; top:-10px; right:14px; z-index:2; pointer-events:none; }
-.jk-pin.photo { top:12px; right:14px; }
+/* Karta jokera położona na herbie wybranej drużyny (albo na środku przy remisie) */
+.jk-over { position:relative; display:inline-flex; flex-shrink:0; }
+.jk-over > .jk-card { position:absolute; left:50%; top:50%; width:34px; height:46px; border-radius:5px; transform:translate(-50%,-50%) rotate(-9deg); z-index:2; pointer-events:none;
+  box-shadow:0 4px 12px rgba(0,0,0,0.6), 0 0 14px rgba(var(--gold-rgb),0.35), inset 0 0 0 2px rgba(var(--gold-rgb),0.95); }
+.jk-over.lg > .jk-card { width:48px; height:64px; border-radius:7px; }
+.jk-over > .jk-card.dim { filter:grayscale(1) brightness(0.75); opacity:0.75; }
 .jk-x { position:absolute; top:-7px; right:-5px; padding:1px 5px; border-radius:6px; background:var(--gold); color:#2a1a00; font-family:'Bebas Neue',sans-serif; font-size:13px; line-height:16px; letter-spacing:0.3px; box-shadow:0 2px 6px rgba(0,0,0,0.4); }
 
 .tipok.jk-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 6px 6px 12px; min-height:40px; }
