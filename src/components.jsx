@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, jokerWin, jokerLoss } from "./lib";
+import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss } from "./lib";
 
 // Wspólne elementy interfejsu używane przez kilka zakładek
 
@@ -189,9 +189,15 @@ export function PollCard({ poll, options, votes, userId, onVote }) {
 }
 
 // ── JOKER ────────────────────────────────────────────────────────────────────
-// Mała karta do gry z napisem ×3. size: xs (przy nicku) | sm (na karcie meczu) | lg (pasek nad meczami)
+// Karta jokera z obrazkiem. size: xs (przy nicku) | sm (na karcie meczu) | lg (pasek nad meczami, z plakietką ×3)
+// Pod obrazkiem złoty gradient — widać go, gdyby obrazek się nie wczytał.
+const JOKER_BG = `url('${JOKER_IMG}') center / cover no-repeat, linear-gradient(150deg,#ffe9a8 0%,#fbbf24 45%,#d48a06 100%)`;
 export function JokerCard({ size = "sm", dim = false }) {
-  return <span className={`jk-card ${size} ${dim ? "dim" : ""}`} aria-hidden="true"><i>×{JOKER_MULT}</i></span>;
+  return (
+    <span className={`jk-card ${size} ${dim ? "dim" : ""}`} style={{ background: JOKER_BG }} aria-hidden="true">
+      {size === "lg" && <i>×{JOKER_MULT}</i>}
+    </span>
+  );
 }
 
 // Wiersz „Twój typ” z przyciskiem jokera (joker = wynik jokerFor z lib)
