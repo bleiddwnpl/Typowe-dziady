@@ -534,13 +534,12 @@ button, input, select, textarea { font-family:inherit; }
 .score-in b { font-size:24px; color:rgba(var(--ink-rgb),0.4); padding-bottom:10px; }
 
 /* ── JOKER ── */
-.jk-card { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:20px; height:27px; border-radius:4px; transform:rotate(-8deg);
-  background:linear-gradient(150deg,#ffe9a8 0%,#fbbf24 45%,#d48a06 100%); box-shadow:0 2px 6px rgba(0,0,0,0.45), inset 0 0 0 1.5px rgba(255,255,255,0.55), inset 0 0 0 3px rgba(120,70,0,0.25); }
-.jk-card i { font-style:normal; font-family:'Bebas Neue',sans-serif; font-size:13px; line-height:1; color:#2a1a00; letter-spacing:0.2px; transform:translateY(1px); }
-.jk-card.xs { width:13px; height:17px; border-radius:3px; transform:rotate(-6deg); box-shadow:0 1px 3px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.5); }
-.jk-card.xs i { font-size:9px; }
-.jk-card.lg { width:34px; height:46px; border-radius:6px; transform:rotate(-9deg); }
-.jk-card.lg i { font-size:20px; }
+.jk-card { position:relative; display:inline-block; flex-shrink:0; width:22px; height:30px; border-radius:4px; transform:rotate(-8deg);
+  box-shadow:0 2px 6px rgba(0,0,0,0.5), inset 0 0 0 1.5px rgba(var(--gold-rgb),0.9); }
+.jk-card.xs { width:14px; height:19px; border-radius:3px; transform:rotate(-6deg); box-shadow:0 1px 3px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(var(--gold-rgb),0.9); }
+.jk-card.lg { width:42px; height:58px; border-radius:6px; transform:rotate(-8deg); box-shadow:0 4px 14px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(var(--gold-rgb),0.95); }
+.jk-card i { position:absolute; right:-8px; bottom:-6px; padding:1px 5px; border-radius:6px; background:var(--gold); color:#2a1a00; font-style:normal;
+  font-family:'Bebas Neue',sans-serif; font-size:14px; line-height:16px; letter-spacing:0.3px; transform:rotate(8deg); box-shadow:0 2px 6px rgba(0,0,0,0.45); }
 .jk-card.dim { filter:grayscale(1) brightness(0.8); opacity:0.55; }
 
 .mc.jk { position:relative; border-color:rgba(var(--gold-rgb),0.7); box-shadow:0 0 0 1px rgba(var(--gold-rgb),0.35), 0 10px 30px rgba(var(--gold-rgb),0.12); background:linear-gradient(180deg, rgba(var(--gold-rgb),0.07), rgba(var(--ink-rgb),0.03) 55%); }
