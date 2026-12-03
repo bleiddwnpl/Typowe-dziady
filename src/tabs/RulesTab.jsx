@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { buildLeaderboard, couponMatchesById, buildCouponLedger, money, zl, COUPON_STAKE, firstRealCouponWeekend, weekendLabel,
-  COUPON_MAX_PICKS, COUPON_SIZE, COUPON_MIN_VOTES, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, SPECIAL_EXACT_MULT } from "../lib";
-import { ClubAvatar } from "../components";
+  COUPON_MAX_PICKS, COUPON_SIZE, COUPON_MIN_VOTES, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, SPECIAL_EXACT_MULT, JOKER_MULT } from "../lib";
+import { ClubAvatar, JokerCard } from "../components";
 
 const ODDS_API = <a href="https://the-odds-api.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-light)", fontWeight: 700 }}>The Odds API</a>;
 
@@ -11,6 +11,7 @@ const CHEAT = [
   ["🎯", <>Trafiony typ = <b>punkty jak kurs</b>, pudło = 0</>],
   ["⭐", <>Najlepszy w kolejce dostaje <b>gwiazdkę</b></>],
   ["🏆", <>Wygrywa <b>suma punktów</b> ze wszystkich lig</>],
+  [<JokerCard size="xs" />, <>Joker raz na weekend: trafienie <b>kurs × {JOKER_MULT}</b>, pudło <b>minus kurs</b></>],
   ["🔥", <>Mecz specjalny: dokładny wynik = <b>kurs × {SPECIAL_EXACT_MULT}</b></>],
   ["🧾", <>Kupon weekendu: typy <b>do piątku 12:00</b></>],
 ];
@@ -18,13 +19,15 @@ const CHEAT = [
 // Szczegóły jako pytania — rozwijają się po dotknięciu
 const QA = [
   ["Ile punktów dostanę za trafiony typ?",
-    <>Tyle, ile wynosił kurs na Twój typ — np. trafione „1” po kursie 2.10 to <b>2.10 pkt</b>. Pudło to 0 pkt. Liczymy ostatni kurs przed rozpoczęciem meczu, ten sam dla wszystkich, bez względu na to, kiedy typowałeś.</>],
+    <>Tyle, ile wynosił kurs na Twój typ — np. trafione „1” po kursie 2.10 to <b>2.10 pkt</b>. Pudło to 0 pkt (z jokerem: minus kurs). Liczymy ostatni kurs przed rozpoczęciem meczu, ten sam dla wszystkich, bez względu na to, kiedy typowałeś.</>],
   ["Do kiedy mogę zmienić typ?",
     <>Do godziny rozpoczęcia meczu. Potem typowanie jest zablokowane, a typy wszystkich graczy się odsłaniają.</>],
   ["Jak działają gwiazdki?",
     <>Gracz z najwyższą sumą punktów w kolejce dostaje gwiazdkę ⭐. Przy remisie gwiazdkę dostają wszyscy z najlepszym wynikiem. Licznik gwiazdek widać w tabeli.</>],
   ["Kto wygrywa sezon?",
     <>Gracz z największą sumą punktów <b>ze wszystkich lig razem</b> — to tabela „Wszystkie ligi” w zakładce Tabela. Ekstraklasa ma dodatkowo osobny ranking z własną nagrodą.</>],
+  ["Jak działa joker?",
+    <>Co weekend (mecze od piątku do poniedziałku, wszystkie ligi razem) masz <b>jednego jokera</b>. Kładziesz go na swój typ przyciskiem z kartą przy meczu. Trafiony typ z jokerem to <b>kurs × {JOKER_MULT}</b> — np. 2.10 daje 6.30 pkt. Pudło z jokerem zabiera <b>tyle punktów, ile wynosił kurs</b> — np. −2.10 pkt. Jokera możesz przenosić i zdejmować do rozpoczęcia meczu, na którym leży; potem zostaje. Niezagrany przepada. Nie działa na mecz specjalny. Po rozpoczęciu meczu wszyscy widzą, kto zagrał na nim jokera.</>],
   ["Jak działa mecz specjalny?",
     <>Przy wybranych hitach (np. El Clásico) zamiast 1, X lub 2 wpisujesz <b>dokładny wynik</b>. Trafiony dokładny wynik = kurs × {SPECIAL_EXACT_MULT}, trafiony tylko zwycięzca albo remis = zwykły kurs, pudło = 0 pkt. Wynik zmienisz do rozpoczęcia meczu.</>],
   ["Jak działa Strefa kuponów?",
