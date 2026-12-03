@@ -200,6 +200,13 @@ export function JokerCard({ size = "sm", dim = false }) {
   );
 }
 
+// Karta jokera położona na tym, na co stawiasz: zakrywa herb wybranej drużyny (przy remisie — środek).
+// lg = duża karta meczu ze zdjęciem. dim = spalony joker po meczu.
+export function WithJoker({ on, lg = false, dim = false, children }) {
+  if (!on) return children;
+  return <span className={`jk-over ${lg ? "lg" : ""}`}>{children}<JokerCard dim={dim} /></span>;
+}
+
 // Wiersz „Twój typ” z przyciskiem jokera (joker = wynik jokerFor z lib)
 function TipRow({ match, tip, joker, onJoker, style }) {
   const here = joker?.state === "here";
@@ -283,16 +290,16 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
   );
 
   const jokerHere = joker.state === "here";
+  const jokerSide = jokerHere ? tip?.pick : null;   // home | draw | away — tu leży karta
   if (featured) return <FeaturedMatchCard match={match} tip={tip} onTip={onTip} lck={lck} featured={featured} bottom={bottom} joker={joker} onJoker={onJoker} />;
 
   return (
     <div className={`mc ${jokerHere ? "jk" : ""}`}>
-      {jokerHere && <span className="jk-pin"><JokerCard /></span>}
       <div className="mb2">
         <div className="tms">
-          <div className="tm"><TeamLogo name={match.home} size={30} /><span className="tn">{match.home}</span></div>
-          <div className="vs-sep"><span className="vs-time">{match.match_time?.slice(0, 5)}</span></div>
-          <div className="tm r"><TeamLogo name={match.away} size={30} /><span className="tn">{match.away}</span></div>
+          <div className="tm"><WithJoker on={jokerSide === "home"}><TeamLogo name={match.home} size={30} /></WithJoker><span className="tn">{match.home}</span></div>
+          <div className="vs-sep"><WithJoker on={jokerSide === "draw"}><span className="vs-time">{match.match_time?.slice(0, 5)}</span></WithJoker></div>
+          <div className="tm r"><WithJoker on={jokerSide === "away"}><TeamLogo name={match.away} size={30} /></WithJoker><span className="tn">{match.away}</span></div>
         </div>
         <div className="odds">
           {["home", "draw", "away"].map(pick => (
@@ -314,7 +321,7 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
 
 // Jedna strona meczu na dużej karcie. Gospodarz: herb → nazwa. Gość: nazwa → herb.
 // highlight = drużyna podświetlona w barwach z ft (przy remisie obie, każda w swoich).
-function FeaturedSide({ team, highlight, ft, nameFirst, compact }) {
+function FeaturedSide({ team, highlight, ft, nameFirst, compact, joker }) {
   const size = highlight ? 44 : 40;
   // Nazwy wielowyrazowe w dwóch liniach: pierwszy wyraz u góry, reszta pod spodem (np. REAL / MADRID)
   const [first, ...rest] = team.toUpperCase().split(" ");
@@ -332,7 +339,8 @@ function FeaturedSide({ team, highlight, ft, nameFirst, compact }) {
       {lines.map(line => <span key={line} style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{line}</span>)}
     </span>
   );
-  return <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>{nameFirst ? <>{name}{logo}</> : <>{logo}{name}</>}</div>;
+  const crest = <WithJoker on={joker} lg>{logo}</WithJoker>;
+  return <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>{nameFirst ? <>{name}{crest}</> : <>{crest}{name}</>}</div>;
 }
 
 // Remis przy dwóch klubach ze zdjęciem: karta podzielona po skosie.
@@ -356,6 +364,7 @@ function SplitPhotos({ homeFt, awayFt }) {
 
 function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom, joker, onJoker }) {
   const jokerHere = joker?.state === "here";
+  const jokerSide = jokerHere ? tip?.pick : null;
   const homeFt = FEATURED_TEAMS[match.home], awayFt = FEATURED_TEAMS[match.away];
   const split = tip?.pick === "draw" && !!homeFt && !!awayFt;
   const neutral = !tip;
@@ -380,14 +389,15 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom, joker, on
           <div style={{ position: "absolute", inset: 0, background: split
             ? `linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(10,10,10,0.55) 60%, ${ft.bgDark} 100%)`
             : `linear-gradient(180deg, rgba(${ft.colorRgb},${neutral ? 0.03 : 0.12}) 0%, rgba(var(--bg-rgb),0.3) 50%, ${ft.bgDark} 100%)` }} />
-          {jokerHere && <span className="jk-pin photo"><JokerCard size="lg" /></span>}
           <div style={{ position: "absolute", bottom: 12, left: 14, right: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} />
+            <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} joker={jokerSide === "home"} />
+            <WithJoker on={jokerSide === "draw"} lg>
             <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 0.5, color: "rgba(var(--ink-rgb),0.9)", textShadow: "0 1px 8px rgba(0,0,0,0.8)" }}>{match.match_time?.slice(0, 5)}</span>
               {split && <span style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.6)", border: "1.5px solid rgba(255,255,255,0.6)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: "#fff" }}>X</span>}
             </span>
-            <FeaturedSide team={match.away} highlight={!neutral && (split || match.away === featured)} ft={split ? awayFt : ft} nameFirst compact={split} />
+            </WithJoker>
+            <FeaturedSide team={match.away} highlight={!neutral && (split || match.away === featured)} ft={split ? awayFt : ft} nameFirst compact={split} joker={jokerSide === "away"} />
           </div>
         </div>
         <div style={{ background: ft.bgDark, padding: 14 }}>
