@@ -550,6 +550,7 @@ export const weekendLabel = wk => {
 // Trafienie: kurs × 3. Pudło: minus kurs typu. Można go przenosić do pierwszego gwizdka meczu,
 // na którym leży. Nie działa na mecz specjalny. Zasady pilnuje też baza (funkcja set_joker).
 export const JOKER_MULT = 3;
+export const JOKER_IMG = `${STORAGE}/joker.jpg`;   // obrazek na karcie jokera
 export const jokerWeekend = m => (m && !m.special ? weekendOf(m.match_date) : null);
 export const jokerWin = (m, pick) => Math.round(parseFloat(m[`odds_${pick}`]) * JOKER_MULT * 100) / 100;
 export const jokerLoss = (m, pick) => parseFloat(m[`odds_${pick}`]);
