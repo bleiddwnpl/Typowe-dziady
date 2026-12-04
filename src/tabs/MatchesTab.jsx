@@ -358,7 +358,8 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
       )}
 
       {upcoming.length > 0 && <>
-        {/* Nagłówek: kolejka i zakres dat, pod nim mecze pogrupowane po dniach (godzina jest na karcie) */}
+        {/* Joker nad numerem kolejki, pod nim nagłówek kolejki i mecze pogrupowane po dniach (godzina jest na karcie) */}
+        {jokerBar}
         <div className="up-head">
           <b>{rounds.length <= 2 ? rounds.join(" i ") : "Nadchodzące"}</b>
           <span>
@@ -366,7 +367,6 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
             {missingCount > 0 && <> · <i>{missingCount} bez typu</i></>}
           </span>
         </div>
-        {jokerBar}
         {days.map(([day, ms]) => (
           <div key={day}>
             <div className="up-day">{dayLabel(day)}</div>
