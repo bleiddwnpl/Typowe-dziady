@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { buildLeaderboard, couponMatchesById, buildCouponLedger, money, zl, COUPON_STAKE, firstRealCouponWeekend, weekendLabel,
-  COUPON_MAX_PICKS, COUPON_SIZE, COUPON_MIN_VOTES, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, SPECIAL_EXACT_MULT, JOKER_MULT } from "../lib";
+  COUPON_MAX_PICKS, COUPON_SIZE, COUPON_MIN_VOTES, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, SPECIAL_EXACT_MULT, JOKER_MULT, DZIAD_MIN_TIPS } from "../lib";
 import { ClubAvatar, JokerCard } from "../components";
 
 const ODDS_API = <a href="https://the-odds-api.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-light)", fontWeight: 700 }}>The Odds API</a>;
@@ -24,6 +24,8 @@ const QA = [
     <>Do godziny rozpoczęcia meczu. Potem typowanie jest zablokowane, a typy wszystkich graczy się odsłaniają.</>],
   ["Jak działają gwiazdki?",
     <>Gracz z najwyższą sumą punktów w kolejce dostaje gwiazdkę ⭐. Przy remisie gwiazdkę dostają wszyscy z najlepszym wynikiem. Licznik gwiazdek widać w tabeli.</>],
+  ["Kto zostaje Dziadem miesiąca?",
+    <>Na początku każdego miesiąca ogłaszamy Dziada poprzedniego miesiąca (wszystkie ligi razem). Od grudnia liczy się <b>średnia punktów na typ</b>, a nie suma — Dziadem zostaje ten, kto najsłabiej typował, a nie ten, kto typował najmniej. Biorą udział gracze z co najmniej {DZIAD_MIN_TIPS} typami w miesiącu. To tylko wyróżnienie, nie wpływa na punkty.</>],
   ["Kto wygrywa sezon?",
     <>Gracz z największą sumą punktów <b>ze wszystkich lig razem</b> — to tabela „Wszystkie ligi” w zakładce Tabela. Ekstraklasa ma dodatkowo osobny ranking z własną nagrodą.</>],
   ["Jak działa joker?",
