@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked, AUTH_LINK, recoveryFlag } from "./lib";
+import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked, AUTH_LINK, recoveryFlag, isHiddenAccount } from "./lib";
 import { css } from "./styles";
-import { ClubAvatar, TeamPicker, NavIcon, PitchMark, NickEditor } from "./components";
+import { ClubAvatar, TeamPicker, NavIcon, PitchMark, NickEditor, PasswordEditor } from "./components";
 import { useAppData } from "./useAppData";
+import { useChatUnread } from "./useChatUnread";
 import AuthScreen, { NewPasswordScreen } from "./AuthScreen";
 import ErrorBoundary from "./ErrorBoundary";
 import MatchesTab from "./tabs/MatchesTab";
@@ -31,7 +32,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   const [tab, setTab] = useState("matches");
   const [activeLeague, setActiveLeague] = useState(null);
   const [showTeamPicker, setShowTeamPicker] = useState(false);
-  const [moreView, setMoreView] = useState(null); // null | "stats" | "nick" | "rules" | "admin"
+  const [moreView, setMoreView] = useState(null); // null | "stats" | "nick" | "password" | "rules" | "admin"
   const [lbScope, setLbScope] = useState("all");   // Tabela: "all" = wszystkie ligi, "league" = wybrana liga
 
   const data = useAppData(user, profile);
@@ -59,13 +60,17 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   }, [matches, activeLeague]);
 
   const leaguePolls = useMemo(() => polls.filter(p => p.league_id === activeLeague), [polls, activeLeague]);
-  const lb = useMemo(() => buildLeaderboard(profiles, tips, matches, leagueMatchIds), [profiles, tips, matches, leagueMatchIds]);
-  const roundStars = useMemo(() => buildRoundStars(profiles, tips, finished), [profiles, tips, finished]);
-  const rankChanges = useMemo(() => buildRankChanges(profiles, tips, [...upcoming, ...finished]), [profiles, tips, upcoming, finished]);
+  // Gracze w rywalizacji — bez konta testowego „Admin” (zostaje na czacie, w kuponach i w panelu admina)
+  const players = useMemo(() => profiles.filter(p => !isHiddenAccount(p)), [profiles]);
+  const lb = useMemo(() => buildLeaderboard(players, tips, matches, leagueMatchIds), [players, tips, matches, leagueMatchIds]);
+  const roundStars = useMemo(() => buildRoundStars(players, tips, finished), [players, tips, finished]);
+  const rankChanges = useMemo(() => buildRankChanges(players, tips, [...upcoming, ...finished]), [players, tips, upcoming, finished]);
   // Tabela ogólna — wszystkie ligi razem (o to gra się o główne nagrody)
-  const lbAll = useMemo(() => buildLeaderboard(profiles, tips, matches, matches.map(m => m.id)), [profiles, tips, matches]);
-  const starsAll = useMemo(() => buildAllRoundStars(profiles, tips, matches, leagues), [profiles, tips, matches, leagues]);
-  const changesAll = useMemo(() => buildRankChangesSince(profiles, tips, matches), [profiles, tips, matches]);
+  const lbAll = useMemo(() => buildLeaderboard(players, tips, matches, matches.map(m => m.id)), [players, tips, matches]);
+  const starsAll = useMemo(() => buildAllRoundStars(players, tips, matches, leagues), [players, tips, matches, leagues]);
+  const changesAll = useMemo(() => buildRankChangesSince(players, tips, matches), [players, tips, matches]);
+  // Nieprzeczytane wiadomości na czacie (plakietka na ikonie)
+  const unread = useChatUnread(user.id, tab === "chat");
   const finishedAll = useMemo(() => matches.filter(m => m.status === "finished"), [matches]);
   const overall = tab === "leaderboard" && lbScope === "all";
 
@@ -174,7 +179,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
           {tab === "matches" && (
             <MatchesTab activeLg={activeLg} leaguePolls={leaguePolls} pollOptions={pollOptions} pollVotes={pollVotes}
               userId={user.id} onVote={actions.castVote} upcoming={upcoming} finished={finished}
-              tips={tips} tipStats={tipStats} profiles={profiles} myTip={myTip} onTip={actions.placeTip} onJoker={actions.setJoker}
+              tips={tips} tipStats={tipStats} profiles={players} myTip={myTip} onTip={actions.placeTip} onJoker={actions.setJoker}
               onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} allMatches={matches} />
           )}
           {tab === "leaderboard" && (
@@ -197,19 +202,21 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
                 {isAdmin && <button onClick={() => setMoreView("admin")}>Panel admina <span>{activeLg?.name} ›</span></button>}
                 <button onClick={() => setShowTeamPicker(true)}>Ulubiony klub <span>{profile?.favorite_team || "wybierz"} ›</span></button>
                 <button onClick={() => setMoreView("nick")}>Twój nick <span>{profile?.name} ›</span></button>
+                <button onClick={() => setMoreView("password")}>Zmiana hasła <span>›</span></button>
                 <button className="danger" onClick={onLogout}>Wyloguj</button>
               </div>
             </>
           )}
           {tab === "more" && moreView && <button className="more-back" onClick={() => setMoreView(null)}>‹ Więcej</button>}
-          {tab === "more" && moreView === "stats" && <StatsTab profiles={profiles} tips={tips} matches={matches} leagues={leagues} userId={user.id} />}
+          {tab === "more" && moreView === "stats" && <StatsTab profiles={players} tips={tips} matches={matches} leagues={leagues} userId={user.id} />}
           {tab === "more" && moreView === "nick" && (
             <NickEditor profile={profile} profiles={profiles} onSave={async name => {
               const saved = await actions.changeNick(name);
               if (saved) { setProfile(prev => ({ ...prev, name: saved.name, name_changed_at: saved.name_changed_at })); setMoreView(null); }
             }} />
           )}
-          {tab === "more" && moreView === "rules" && <RulesTab profiles={profiles} tips={tips} matches={matches} leagues={leagues} userId={user.id} couponPicks={couponPicks} couponOdds={couponOdds} />}
+          {tab === "more" && moreView === "password" && <PasswordEditor email={user.email} />}
+          {tab === "more" && moreView === "rules" && <RulesTab profiles={players} tips={tips} matches={matches} leagues={leagues} userId={user.id} couponPicks={couponPicks} couponOdds={couponOdds} />}
           {tab === "more" && moreView === "admin" && isAdmin && (
             <AdminTab activeLeague={activeLeague} activeLg={activeLg} leagues={leagues} upcoming={upcoming} finished={finished}
               leaguePolls={leaguePolls} pollVotes={pollVotes} profiles={profiles} tipStats={tipStats} actions={actions} canSync={!!profile?.is_admin} />
@@ -223,6 +230,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             <button key={t.key} className={`fni ${tab === t.key ? "on" : ""}`} onClick={() => openTab(t.key)} aria-label={t.label}>
               <NavIcon name={t.key} />
               <span className="l">{t.label}</span>
+              {t.key === "chat" && unread > 0 && <span className="nav-badge" aria-label={`${unread} nieprzeczytanych`}>{unread > 9 ? "9+" : unread}</span>}
             </button>
           ))}
         </nav>
