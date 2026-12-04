@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "./lib";
+import { supabase, MIN_PASSWORD, passwordErrorText } from "./lib";
 import { css } from "./styles";
 import { PitchMark } from "./components";
 
@@ -7,8 +7,6 @@ import { PitchMark } from "./components";
 const HELP_EMAIL = import.meta.env.VITE_HELP_EMAIL || "";
 // Tapeta w tle ekranu logowania
 const LOGIN_BG = "https://lutrkrahqwumjlsatzzd.supabase.co/storage/v1/object/public/Legia/Sn.jpg";
-// Najkrótsze hasło, jakie przyjmuje Supabase (ustawienie domyślne)
-const MIN_PASSWORD = 6;
 
 const ASK_ADMIN = HELP_EMAIL ? "Napisz do admina — adres jest na dole strony." : "Napisz do admina.";
 
@@ -20,15 +18,12 @@ function resetError(error) {
   return `Nie udało się wysłać maila. ${ASK_ADMIN}`;
 }
 
-// Błąd przy zapisywaniu nowego hasła → zrozumiały komunikat
+// Na ekranie z linku z maila „sesja wygasła” znaczy: link wygasł
 function passwordError(error) {
-  const code = error?.code || "";
-  const msg = error?.message || "";
-  if (code === "same_password" || /different from the old/i.test(msg)) return { text: "To jest Twoje obecne hasło. Wpisz inne albo kliknij „Pomiń”." };
-  if (code === "weak_password" || /weak|at least|characters/i.test(msg)) return { text: "Hasło jest za słabe. Użyj dłuższego, z literami i cyframi." };
-  if (code === "session_not_found" || code === "session_expired" || /session/i.test(msg) || error?.status === 401 || error?.status === 403)
-    return { text: "Link wygasł. Wróć do logowania i wyślij nowy.", expired: true };
-  return { text: "Nie udało się zapisać hasła. Spróbuj jeszcze raz." };
+  const r = passwordErrorText(error);
+  if (r.expired) return { text: "Link wygasł. Wróć do logowania i wyślij nowy.", expired: true };
+  if (/obecne hasło/i.test(r.text)) return { text: "To jest Twoje obecne hasło. Wpisz inne albo kliknij „Pomiń”." };
+  return r;
 }
 
 // Wspólne tło i układ ekranów logowania
