@@ -430,19 +430,34 @@ export const previousMonthKey = todayIso => {
   const [y, m] = todayIso.split("-").map(Number);
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 };
+// Od grudnia 2026 Dziad to najniższa ŚREDNIA punktów na typ (wśród graczy z co najmniej DZIAD_MIN_TIPS typami),
+// żeby Dziadem zostawał ten, kto źle typuje, a nie ten, kto mało typował. Wcześniejsze miesiące: najmniej punktów.
+export const DZIAD_AVG_FROM = "2026-12";
+export const DZIAD_MIN_TIPS = 10;
 export function buildMonthDziad(profiles, tips, matches, monthKey) {
   const ms = matches.filter(m => m.status === "finished" && m.match_date?.startsWith(monthKey));
   if (ms.length === 0) return null;
   const ids = new Set(ms.map(m => m.id));
-  const rows = profiles.map(p => {
+  const byAvg = monthKey >= DZIAD_AVG_FROM;
+  const all = profiles.map(p => {
     const ts = tips.filter(t => t.user_id === p.id && ids.has(t.match_id));
-    return { profile: p, tips: ts.length, correct: ts.filter(t => t.points > 0).length, pts: Math.round(ts.reduce((s, t) => s + (t.points || 0), 0) * 100) / 100 };
-  }).filter(r => r.tips > 0)
-    .sort((a, b) => a.pts - b.pts || a.profile.name.localeCompare(b.profile.name, "pl"));
+    const sum = ts.reduce((s, t) => s + (parseFloat(t.points) || 0), 0);
+    return {
+      profile: p, tips: ts.length, correct: ts.filter(t => t.points > 0).length,
+      pts: Math.round(sum * 100) / 100,
+      avg: ts.length ? Math.round((sum / ts.length) * 100) / 100 : 0,
+    };
+  }).filter(r => r.tips > 0);
+  const rows = all.filter(r => !byAvg || r.tips >= DZIAD_MIN_TIPS)
+    .sort((a, b) => (byAvg ? a.avg - b.avg : a.pts - b.pts) || a.profile.name.localeCompare(b.profile.name, "pl"));
   if (rows.length < 2) return null;
-  const dziady = rows.filter(r => r.pts === rows[0].pts);
+  const val = r => (byAvg ? r.avg : r.pts);
+  const dziady = rows.filter(r => val(r) === val(rows[0]));
   return {
     monthKey,
+    byAvg,
+    minTips: DZIAD_MIN_TIPS,
+    skipped: all.length - rows.length,   // gracze z za małą liczbą typów (tylko przy średniej)
     month: MONTHS_GEN[Number(monthKey.slice(5, 7)) - 1],   // „listopada”
     inMonth: MONTHS_LOC[Number(monthKey.slice(5, 7)) - 1], // „w listopadzie”
     nextMonth: MONTHS_NOM[Number(monthKey.slice(5, 7)) % 12],  // „grudzień”
@@ -545,12 +560,46 @@ export const weekendLabel = wk => {
     : `${f(wk, { day: "numeric", month: "long" })} – ${f(end, { day: "numeric", month: "long" })}`;
 };
 
+// ── HASŁO ─────────────────────────────────────────────────────────────────────
+export const MIN_PASSWORD = 6;   // najkrótsze hasło, jakie przyjmuje Supabase (ustawienie domyślne)
+// Błąd przy zapisywaniu nowego hasła → zrozumiały komunikat
+export function passwordErrorText(error) {
+  const code = error?.code || "";
+  const msg = error?.message || "";
+  if (code === "same_password" || /different from the old/i.test(msg)) return { text: "To jest Twoje obecne hasło. Wpisz inne." };
+  if (code === "weak_password" || /weak|at least|characters/i.test(msg)) return { text: "Hasło jest za słabe. Użyj dłuższego, z literami i cyframi." };
+  if (code === "session_not_found" || code === "session_expired" || /session/i.test(msg) || error?.status === 401 || error?.status === 403)
+    return { text: "Sesja wygasła. Zaloguj się ponownie i spróbuj jeszcze raz.", expired: true };
+  return { text: "Nie udało się zapisać hasła. Spróbuj jeszcze raz." };
+}
+
+// ── KONTA POZA RYWALIZACJĄ ────────────────────────────────────────────────────
+// Konto „Admin” służy do sprawdzania nowych funkcji — nie bierze udziału w grze,
+// więc nie pokazujemy go w tabelach, podsumowaniach, statystykach ani przy typach.
+const HIDDEN_ACCOUNTS = ["admin"];
+export const isHiddenAccount = p => HIDDEN_ACCOUNTS.includes((p?.name || "").trim().toLowerCase());
+
+// ── ZAKOŃCZONE MECZE: kolejki od najnowszej ───────────────────────────────────
+export function groupFinishedRounds(matches) {
+  const when = m => `${m.match_date} ${m.match_time || ""}`;
+  const map = new Map();
+  matches.forEach(m => {
+    const k = m.round || "Bez kolejki";
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(m);
+  });
+  return [...map.entries()].map(([round, ms]) => {
+    const sorted = [...ms].sort((a, b) => when(b).localeCompare(when(a)) || String(b.id).localeCompare(String(a.id)));
+    return { round, matches: sorted, from: sorted[sorted.length - 1].match_date, to: sorted[0].match_date, last: when(sorted[0]) };
+  }).sort((a, b) => b.last.localeCompare(a.last));
+}
+
 // ── JOKER ─────────────────────────────────────────────────────────────────────
 // Jeden joker na weekend (mecze pt–pn, wszystkie ligi razem). Kładzie się go na swój typ.
 // Trafienie: kurs × 3. Pudło: minus kurs typu. Można go przenosić do pierwszego gwizdka meczu,
 // na którym leży. Nie działa na mecz specjalny. Zasady pilnuje też baza (funkcja set_joker).
 export const JOKER_MULT = 3;
-export const JOKER_IMG = `${STORAGE}/joker.jpg`;   // obrazek na karcie jokera
+export const JOKER_IMG = `${STORAGE}/joker.jpg?v=2`;   // obrazek na karcie jokera (po podmianie pliku zwiększ v, żeby ominąć pamięć podręczną)
 export const jokerWeekend = m => (m && !m.special ? weekendOf(m.match_date) : null);
 export const jokerWin = (m, pick) => Math.round(parseFloat(m[`odds_${pick}`]) * JOKER_MULT * 100) / 100;
 export const jokerLoss = (m, pick) => parseFloat(m[`odds_${pick}`]);
