@@ -3,8 +3,8 @@ import { supabase } from "../lib";
 import { ClubAvatar } from "../components";
 
 const PAGE = 100;       // ile wiadomości wczytywać naraz
-const POLL_MS = 10000;
-const GROUP_GAP_MS = 10 * 60 * 1000; // przerwa, po której wiadomości tej samej osoby to nowa grupa (z własną godziną)  // zapasowe sprawdzanie nowych wiadomości, gdy połączenie na żywo zawiedzie
+const POLL_MS = 10000; // zapasowe sprawdzanie nowych wiadomości, gdy połączenie na żywo zawiedzie
+const GROUP_GAP_MS = 10 * 60 * 1000; // przerwa, po której wiadomości tej samej osoby to nowa grupa (z własną godziną)
 
 // ── CZAT ──────────────────────────────────────────────────────────────────────
 export default function ChatTab({ user, profile, profiles }) {
@@ -113,7 +113,7 @@ export default function ChatTab({ user, profile, profiles }) {
     const c = input.trim(); if (!c || sending) return;
     setSending(true); setInput("");
     const { data, error } = await supabase.from("messages")
-      .insert({ user_id: user.id, user_name: profile?.name || user.email, content: c }).select().single();
+      .insert({ user_id: user.id, user_name: profile?.name || "Gracz", content: c }).select().single();
     if (error) setInput(c); // nie zgub tekstu, gdy wysyłka się nie uda
     else if (data) addNew([data]); // własna wiadomość od razu, bez czekania na połączenie na żywo
     setSending(false);
@@ -142,18 +142,19 @@ export default function ChatTab({ user, profile, profiles }) {
             {msgs.map((msg, i) => {
               const isMe = msg.user_id === user.id;
               const sp = getSP(msg.user_id);
-              // Koniec grupy: następna wiadomość jest od kogoś innego albo przyszła ponad 10 minut później
-              const next = msgs[i + 1];
-              const showName = !next || next.user_id !== msg.user_id || new Date(next.created_at) - new Date(msg.created_at) > GROUP_GAP_MS;
+              // Początek grupy: poprzednia wiadomość jest od kogoś innego albo przyszła ponad 10 minut wcześniej.
+              // Nick i godzina stoją NAD pierwszą wiadomością grupy, avatar obok niej.
+              const prev = msgs[i - 1];
+              const first = !prev || prev.user_id !== msg.user_id || new Date(msg.created_at) - new Date(prev.created_at) > GROUP_GAP_MS;
               return (
-                <div key={msg.id} className="cbw" style={{ alignItems: isMe ? "flex-end" : "flex-start" }}>
+                <div key={msg.id} className={`cbw ${first ? "first" : ""}`} style={{ alignItems: isMe ? "flex-end" : "flex-start" }}>
+                  {first && !isMe && <div className="csnd">{sp?.name || msg.user_name}<span> · {fmt(msg.created_at)}</span></div>}
+                  {first && isMe && <div className="ctm">{fmt(msg.created_at)}</div>}
                   <div className={`crow ${isMe ? "me" : ""}`}>
-                    {!isMe && showName && <ClubAvatar favoriteTeam={sp?.favorite_team} name={sp?.name || msg.user_name} size={28} />}
-                    {!isMe && !showName && <div style={{ width: 28, flexShrink: 0 }} />}
-                    <div className={`cb ${isMe ? "mine" : "theirs"}`}>{msg.content}</div>
+                    {!isMe && first && <ClubAvatar favoriteTeam={sp?.favorite_team} name={sp?.name || msg.user_name} size={28} />}
+                    {!isMe && !first && <div style={{ width: 28, flexShrink: 0 }} />}
+                    <div className={`cb ${isMe ? "mine" : "theirs"} ${first ? "head" : ""}`}>{msg.content}</div>
                   </div>
-                  {showName && !isMe && <div className="csnd">{sp?.name || msg.user_name} · {fmt(msg.created_at)}</div>}
-                  {showName && isMe && <div className="ctm">{fmt(msg.created_at)}</div>}
                 </div>
               );
             })}
