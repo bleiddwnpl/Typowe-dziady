@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss } from "./lib";
+import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss, supabase, MIN_PASSWORD, passwordErrorText } from "./lib";
 
 // Wspólne elementy interfejsu używane przez kilka zakładek
 
@@ -123,6 +123,15 @@ export function TeamPicker({ onSave, onSkip }) {
 
 // ── TIP DISTRIBUTION ─────────────────────────────────────────────────────────
 // stats = { home, draw, away } — same liczby z bazy, bez informacji kto co wybrał
+// Zanim oddasz typ, widzisz tylko ile osób już typowało — rozkład 1/X/2 dopiero po Twoim typie,
+// żeby nikt nie kopiował większości.
+export function TipCount({ stats }) {
+  const total = stats ? stats.home + stats.draw + stats.away : 0;
+  if (total === 0) return null;
+  const who = total === 1 ? "osoba już typowała" : plural(total, "osoba już typowała", "osoby już typowały", "osób już typowało");
+  return <div className="tip-count">👥 {total} {who} · rozkład zobaczysz po swoim typie</div>;
+}
+
 export function TipDistribution({ stats }) {
   const total = stats ? stats.home + stats.draw + stats.away : 0;
   if (total === 0) return null;
@@ -284,7 +293,7 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
   const bottom = (
     <>
       {lck && <div className="lck">⛔ Typowanie zamknięte</div>}
-      <TipDistribution stats={stats} />
+      {tip || lck ? <TipDistribution stats={stats} /> : <TipCount stats={stats} />}
       {lck && <PickReveal match={match} tips={tips} profiles={profiles} userId={userId} />}
     </>
   );
@@ -576,7 +585,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
           <div className="sp-pts">Dokładny wynik: <b>{(odds * SPECIAL_EXACT_MULT).toFixed(2)} pkt</b> · {pick === "draw" ? "sam remis" : "sam zwycięzca"}: {odds.toFixed(2)} pkt<br />Zmiana: dotknij wyniku lub kursu · typy innych o {time}</div>
         )}
         {/* Rozkład głosów 1/X/2 — jak na zwykłych kartach (z wpisanego wyniku wynika 1, X albo 2) */}
-        <div className="sp-dist"><TipDistribution stats={stats} /></div>
+        <div className="sp-dist">{tip || lck ? <TipDistribution stats={stats} /> : <TipCount stats={stats} />}</div>
       </div>
     </div>
   );
@@ -653,6 +662,50 @@ export function NickEditor({ profile, profiles, onSave }) {
           Nick możesz zmienić raz na {NICK_DAYS} dni. Nowy nick od razu pojawi się w tabeli, na czacie, w statystykach i w strefie kuponów.
         </div>
       </div>
+    </>
+  );
+}
+
+// ── ZMIANA HASŁA (Więcej → Zmiana hasła) ─────────────────────────────────────
+export function PasswordEditor({ email }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [show, setShow] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null);   // { ok, text }
+
+  const save = async () => {
+    setMsg(null);
+    if (!current) { setMsg({ text: "Wpisz obecne hasło." }); return; }
+    if (next.length < MIN_PASSWORD) { setMsg({ text: `Nowe hasło musi mieć co najmniej ${MIN_PASSWORD} znaków.` }); return; }
+    if (next === current) { setMsg({ text: "Nowe hasło musi być inne niż obecne." }); return; }
+    setSaving(true);
+    // Najpierw sprawdzamy obecne hasło — nikt nie zmieni go na cudzym, odblokowanym telefonie
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current });
+    if (wrong) { setSaving(false); setMsg({ text: "Obecne hasło jest nieprawidłowe." }); return; }
+    const { error } = await supabase.auth.updateUser({ password: next });
+    setSaving(false);
+    if (error) { setMsg({ text: passwordErrorText(error).text }); return; }
+    setCurrent(""); setNext("");
+    setMsg({ ok: true, text: "Hasło zmienione. Następnym razem zaloguj się nowym hasłem." });
+  };
+
+  const type = show ? "text" : "password";
+  return (
+    <>
+      <div className="sh">Zmiana hasła</div>
+      <form className="nick-card" onSubmit={e => { e.preventDefault(); save(); }} noValidate>
+        {/* Podpowiedź dla menedżera haseł, do którego konta zapisać nowe hasło */}
+        <input type="email" name="username" autoComplete="username" value={email || ""} readOnly hidden />
+        <label className="pw-lbl" htmlFor="pw-cur">Obecne hasło</label>
+        <input id="pw-cur" className="mi" type={type} value={current} onChange={e => setCurrent(e.target.value)} autoComplete="current-password" />
+        <label className="pw-lbl" htmlFor="pw-new">Nowe hasło</label>
+        <input id="pw-new" className="mi" type={type} value={next} onChange={e => setNext(e.target.value)} autoComplete="new-password" />
+        <label className="pw-show"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Pokaż hasła</label>
+        {msg && <div className={`nick-hint ${msg.ok ? "ok" : "err"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</div>}
+        <button className="mprim" type="submit" disabled={saving}>{saving ? "Zapisywanie..." : "Zmień hasło"}</button>
+        <div className="nick-note">Nie pamiętasz obecnego hasła? Wyloguj się i na ekranie logowania wybierz „Nie pamiętam hasła”.</div>
+      </form>
     </>
   );
 }
