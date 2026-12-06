@@ -149,6 +149,7 @@ export const TEAMS_BY_LEAGUE = {
   // Kluby spoza naszych lig — tylko do Ligi Mistrzów
   "Inne kluby": {
     "Bayern Monachium": `https://assets.footylogos.com/logos/bayern-munich/bayern-munich-logo-footylogos.svg`,
+    "Borussia Dortmund": `https://assets.footylogos.com/logos/borussia-dortmund/borussia-dortmund-logo-footylogos.svg`,
     "Paris Saint-Germain": `https://assets.footylogos.com/previews/paris-saint-germain-psg/paris-saint-germain-psg-logo-footylogos-320.webp`,
   },
 };
