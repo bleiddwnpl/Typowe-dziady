@@ -180,9 +180,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
         <div className="ct">
           <ErrorBoundary inline key={`${tab}-${moreView}-${activeLeague}`}>
           {tab === "home" && (
-            <HomeTab user={user} profile={profile} profiles={profiles} players={players} leagues={leagues} matches={matches} tips={tips}
-              polls={polls} pollOptions={pollOptions} pollVotes={pollVotes} onVote={actions.castVote}
-              missingByLeague={missingByLeague} onLeague={openLeague} notify={actions.notify} />
+            <HomeTab user={user} profile={profile} profiles={profiles} notify={actions.notify} />
           )}
           {tab === "matches" && (
             <div className="lg-back">
@@ -191,8 +189,8 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             </div>
           )}
           {tab === "matches" && (
-            <MatchesTab activeLg={activeLg}
-              userId={user.id} upcoming={upcoming} finished={finished}
+            <MatchesTab activeLg={activeLg} leaguePolls={leaguePolls} pollOptions={pollOptions} pollVotes={pollVotes}
+              userId={user.id} onVote={actions.castVote} upcoming={upcoming} finished={finished}
               tips={tips} tipStats={tipStats} profiles={players} myTip={myTip} onTip={actions.placeTip} onJoker={actions.setJoker}
               onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} allMatches={matches} />
           )}
