@@ -370,7 +370,7 @@ export function useAppData(user, profile) {
   return {
     leagues, matches, tips, tipStats, profiles, polls, pollOptions, pollVotes, loading, toast, onlineUsers,
     couponPicks, couponParticipants, couponOdds,
-    actions: { saveFavoriteTeam, placeTip, setJoker, castVote, refreshMatchTips, addMatch, updateMatch, saveResult, addPoll, closePoll, deletePoll,
+    actions: { notify: showToast, saveFavoriteTeam, placeTip, setJoker, castVote, refreshMatchTips, addMatch, updateMatch, saveResult, addPoll, closePoll, deletePoll,
       toggleCouponPick, reloadCoupon: loadCoupon, changeNick, syncOdds },
   };
 }
