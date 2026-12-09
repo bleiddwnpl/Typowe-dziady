@@ -6,6 +6,7 @@ import { useAppData } from "./useAppData";
 import { useChatUnread } from "./useChatUnread";
 import AuthScreen, { NewPasswordScreen } from "./AuthScreen";
 import ErrorBoundary from "./ErrorBoundary";
+import HomeTab from "./tabs/HomeTab";
 import MatchesTab from "./tabs/MatchesTab";
 import LeaderboardTab from "./tabs/LeaderboardTab";
 import ChatTab from "./tabs/ChatTab";
@@ -29,7 +30,7 @@ function Splash({ label }) {
 // ── GŁÓWNA APLIKACJA ──────────────────────────────────────────────────────────
 function MainApp({ user, profile: initialProfile, onLogout }) {
   const [profile, setProfile] = useState(initialProfile);
-  const [tab, setTab] = useState("matches");
+  const [tab, setTab] = useState("home");   // "home" = Start; "matches" = typowanie wybranej ligi (wejście z ikony ligi)
   const [activeLeague, setActiveLeague] = useState(null);
   const [showTeamPicker, setShowTeamPicker] = useState(false);
   const [moreView, setMoreView] = useState(null); // null | "stats" | "nick" | "password" | "rules" | "admin"
@@ -85,7 +86,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   }, [matches, tips, tipStats, user.id]); // eslint-disable-line
 
   // Kafelki w nagłówku pokazują to samo, co tabela pod nimi (ogólna albo ligi)
-  const statLb = overall ? lbAll : lb;
+  const statLb = overall || tab === "home" ? lbAll : lb;
   const me = statLb.find(u => u.id === user.id);
   const myRank = statLb.findIndex(u => u.id === user.id) + 1;
   const activeLg = leagues.find(l => l.id === activeLeague);
@@ -102,7 +103,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   };
 
   const tabs = [
-    { key: "matches", label: "Mecze" },
+    { key: "home", label: "Start" },
     { key: "leaderboard", label: "Tabela" },
     { key: "coupons", label: "Kupony" },
     { key: "chat", label: "Czat" },
@@ -110,14 +111,16 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   ];
 
   const openTab = key => { setTab(key); if (key !== "more") setMoreView(null); };
+  // Ikona ligi albo kafelek na Starcie → typowanie tej ligi
+  const openLeague = id => { setActiveLeague(id); setTab("matches"); setMoreView(null); };
 
   // Każda zakładka i każdy ekran z „Więcej” zaczyna się od góry
   useEffect(() => { window.scrollTo(0, 0); }, [tab, moreView]);
 
-  // Pasek lig tylko tam, gdzie liga ma znaczenie: Mecze, Tabela i Panel admina
-  const showLeagues = tab === "matches" || tab === "leaderboard" || (tab === "more" && moreView === "admin");
-  // Punkty, pozycja i trafienia dotyczą wybranej ligi — pokazujemy je tylko przy Meczach i Tabeli
-  const showStats = tab === "matches" || tab === "leaderboard";
+  // Pasek lig: Start (wejście do typowania), mecze ligi, Tabela i Panel admina
+  const showLeagues = tab === "home" || tab === "matches" || tab === "leaderboard" || (tab === "more" && moreView === "admin");
+  // Punkty, pozycja i trafienia: na Starcie ze wszystkich lig, przy meczach i w Tabeli jak w wybranej tabeli
+  const showStats = tab === "home" || tab === "matches" || tab === "leaderboard";
 
   if (loading) return <Splash label="ŁADOWANIE" />;
 
@@ -146,8 +149,8 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             {showLeagues && (
               <div className="league-tabs">
                 {leagues.map(l => (
-                  <button key={l.id} className={`league-tab ${activeLeague === l.id && !overall ? "active" : ""}`}
-                    onClick={() => { setActiveLeague(l.id); if (tab === "leaderboard") setLbScope("league"); }} title={l.name}>
+                  <button key={l.id} className={`league-tab ${activeLeague === l.id && !overall && tab !== "home" ? "active" : ""}`}
+                    onClick={() => { if (tab === "home") return openLeague(l.id); setActiveLeague(l.id); if (tab === "leaderboard") setLbScope("league"); }} title={l.name}>
                     <img src={LEAGUE_LOGOS[l.name]} alt={l.name} onError={e => { e.target.style.opacity = "0.2"; }} />
                     {missingByLeague[l.id] > 0 && <div className="lbadge">{missingByLeague[l.id]}</div>}
                     <div className="ldot" />
@@ -176,9 +179,20 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
         {/* ZAKŁADKI — błąd w jednej zakładce nie wyłącza reszty aplikacji */}
         <div className="ct">
           <ErrorBoundary inline key={`${tab}-${moreView}-${activeLeague}`}>
+          {tab === "home" && (
+            <HomeTab user={user} profile={profile} profiles={profiles} players={players} leagues={leagues} matches={matches} tips={tips}
+              polls={polls} pollOptions={pollOptions} pollVotes={pollVotes} onVote={actions.castVote}
+              missingByLeague={missingByLeague} onLeague={openLeague} notify={actions.notify} />
+          )}
           {tab === "matches" && (
-            <MatchesTab activeLg={activeLg} leaguePolls={leaguePolls} pollOptions={pollOptions} pollVotes={pollVotes}
-              userId={user.id} onVote={actions.castVote} upcoming={upcoming} finished={finished}
+            <div className="lg-back">
+              <button className="hm-back" onClick={() => openTab("home")}>‹ Start</button>
+              <span>{activeLg?.name}</span>
+            </div>
+          )}
+          {tab === "matches" && (
+            <MatchesTab activeLg={activeLg}
+              userId={user.id} upcoming={upcoming} finished={finished}
               tips={tips} tipStats={tipStats} profiles={players} myTip={myTip} onTip={actions.placeTip} onJoker={actions.setJoker}
               onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} allMatches={matches} />
           )}
@@ -227,7 +241,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
         {/* NAWIGACJA */}
         <nav className="fnav">
           {tabs.map(t => (
-            <button key={t.key} className={`fni ${tab === t.key ? "on" : ""}`} onClick={() => openTab(t.key)} aria-label={t.label}>
+            <button key={t.key} className={`fni ${tab === t.key || (t.key === "home" && tab === "matches") ? "on" : ""}`} onClick={() => openTab(t.key)} aria-label={t.label}>
               <NavIcon name={t.key} />
               <span className="l">{t.label}</span>
               {t.key === "chat" && unread > 0 && <span className="nav-badge" aria-label={`${unread} nieprzeczytanych`}>{unread > 9 ? "9+" : unread}</span>}
