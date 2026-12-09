@@ -589,6 +589,22 @@ button, input, select, textarea { font-family:inherit; }
   font-size:11px; font-weight:800; line-height:18px; text-align:center; box-shadow:0 0 0 2px var(--bg); pointer-events:none; }
 
 
+/* ── Ogłoszenia nad meczami (jeden pasek) ── */
+.ann { margin:2px 0 6px; border-radius:var(--r-lg); background:rgba(var(--ink-rgb),0.04); border:1px solid rgba(var(--ink-rgb),0.09); }
+.ann.open { background:transparent; border-color:transparent; }
+.ann-bar { width:100%; display:flex; align-items:center; gap:10px; padding:9px 12px; background:none; border:none; color:var(--ink); font-family:inherit; cursor:pointer; text-align:left; min-height:46px; }
+.ann.open .ann-bar { padding:4px 2px 8px; min-height:0; }
+.ann-ic { display:flex; flex-shrink:0; }
+.ann-ic i { font-style:normal; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px;
+  background:rgba(var(--ink-rgb),0.1); box-shadow:0 0 0 2px var(--bg); }
+.ann-ic i + i { margin-left:-8px; }
+.ann-txt { flex:1; min-width:0; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ann.open .ann-txt { font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:rgba(var(--ink-rgb),0.5); }
+.ann-more { flex-shrink:0; font-size:11px; font-weight:800; color:rgba(var(--ink-rgb),0.6); background:rgba(var(--ink-rgb),0.08); border-radius:999px; padding:2px 7px; }
+.ann-dot { flex-shrink:0; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+.ann-chev { flex-shrink:0; font-size:12px; font-weight:700; color:rgba(var(--ink-rgb),0.45); }
+.ann-body > div + div { margin-top:10px; }
+
 /* ── Rozkład głosów ukryty do oddania typu ── */
 .tip-count { margin-top:10px; font-size:12px; color:rgba(var(--ink-rgb),0.45); }
 
@@ -629,31 +645,7 @@ button, input, select, textarea { font-family:inherit; }
 .nick-card .mi + .pw-lbl { margin-top:10px; }
 .pw-show { display:flex; align-items:center; gap:8px; font-size:13px; color:rgba(var(--ink-rgb),0.6); margin:10px 2px 12px; cursor:pointer; }
 .nick-hint.ok { color:var(--win); }
-/* ── START: karta „do typowania”, kafelki lig ── */
-.hm-sec { font-size:11px; font-weight:800; letter-spacing:0.7px; text-transform:uppercase; color:rgba(var(--ink-rgb),0.5); margin:22px 2px 10px; }
-.hm-week { border-radius:var(--r-lg); padding:16px; background:linear-gradient(135deg, rgba(var(--accent-rgb),0.22), rgba(var(--accent-rgb),0.06)); border:1px solid rgba(var(--accent-rgb),0.35); }
-.hm-week.calm { background:rgba(var(--ink-rgb),0.04); border-color:rgba(var(--ink-rgb),0.09); }
-.hm-week .t { font-size:12px; font-weight:700; color:rgba(var(--ink-rgb),0.6); }
-.hm-week .h { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:0.5px; color:var(--ink); line-height:1.05; margin:4px 0 10px; }
-.hm-week .h b { color:var(--accent-light); font-weight:400; }
-.hm-week .s { font-size:13px; color:rgba(var(--ink-rgb),0.55); }
-.hm-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
-.hm-chips:empty { display:none; }
-.hm-chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; background:rgba(0,0,0,0.25); color:rgba(var(--ink-rgb),0.85); max-width:100%; }
-.hm-chip.warn { background:rgba(var(--loss-rgb),0.18); color:#fca5a5; }
-.hm-chip.gold { background:rgba(var(--gold-rgb),0.16); color:var(--gold); }
-.hm-cta { width:100%; padding:13px; border:none; border-radius:14px; background:var(--accent); color:#fff; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer; }
-.hm-leagues { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.hm-lg { position:relative; text-align:left; padding:14px; border-radius:var(--r-lg); background:rgba(var(--ink-rgb),0.04); border:1px solid rgba(var(--ink-rgb),0.09); color:var(--ink); font-family:inherit; cursor:pointer; min-height:112px; display:flex; flex-direction:column; }
-.hm-lg:active { transform:scale(0.98); }
-.hm-lg img { width:34px; height:34px; object-fit:contain; margin-bottom:10px; }
-.hm-lg .n { font-size:14px; font-weight:800; }
-.hm-lg .i { font-size:12px; color:rgba(var(--ink-rgb),0.55); margin-top:3px; line-height:1.35; }
-.hm-lg .b { position:absolute; top:12px; right:12px; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:var(--loss); color:#fff; }
-.hm-lg .b.ok { background:rgba(var(--win-rgb),0.18); color:var(--win); }
-.hm-lg.wide { grid-column:1 / -1; min-height:0; flex-direction:row; align-items:center; gap:12px; padding-right:96px; }
-.hm-lg.wide img { margin:0; flex-shrink:0; }
-.hm-lg.wide .b { top:50%; transform:translateY(-50%); }
+/* ── START ── */
 .lg-back { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:-2px 0 6px; }
 .lg-back span { font-size:12px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:rgba(var(--ink-rgb),0.45); }
 .hm-back { display:flex; align-items:center; gap:6px; background:none; border:none; color:var(--accent-light); font-family:inherit; font-size:14px; font-weight:700; padding:4px 0; cursor:pointer; }
@@ -688,15 +680,7 @@ button, input, select, textarea { font-family:inherit; }
 .hm-ph .when { font-size:11px; color:rgba(var(--ink-rgb),0.45); }
 .hm-ph .pin { margin-left:auto; font-size:11px; font-weight:800; color:var(--gold); white-space:nowrap; }
 .hm-ph .badge { display:inline-block; margin-left:6px; font-size:9px; font-weight:900; letter-spacing:0.5px; padding:2px 6px; border-radius:6px; background:rgba(var(--accent-rgb),0.2); color:var(--accent-light); vertical-align:2px; }
-.hm-sys { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(var(--ink-rgb),0.1); font-size:16px; flex-shrink:0; }
 .hm-txt { font-size:15px; line-height:1.5; color:rgba(var(--ink-rgb),0.9); white-space:pre-wrap; word-break:break-word; }
-.hm-sysrow { font-size:14px; color:rgba(var(--ink-rgb),0.85); line-height:1.45; }
-.hm-sysrow b { color:var(--ink); }
-.hm-det { margin-top:8px; padding:0; background:none; border:none; color:var(--accent-light); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-.hm-det-body { margin-top:10px; }
-.hm-det-body .rs, .hm-det-body .dz-card { margin-bottom:0; }
-.rs-cap { margin-top:0 !important; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; font-size:10px !important; }
-.hm-pollwrap > div { margin-bottom:0 !important; }
 .hm-dots-w { margin-left:auto; position:relative; align-self:flex-start; }
 .hm-ph .pin + .hm-dots-w { margin-left:4px; }
 .hm-dots { background:none; border:none; color:rgba(var(--ink-rgb),0.55); font-size:20px; font-weight:900; padding:0 4px 6px; cursor:pointer; line-height:1; letter-spacing:1px; }
