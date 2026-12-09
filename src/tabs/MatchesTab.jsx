@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
-import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS,
-  JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend, isMatchLocked, groupFinishedRounds, hasPred, predLabel } from "../lib";
-import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard, JokerCard } from "../components";
+import { PICK_LABELS, dayLabel, dateRangeLabel, JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend,
+  isMatchLocked, groupFinishedRounds, hasPred, predLabel } from "../lib";
+import { TeamLogo, MatchCard, PickReveal, SpecialMatchCard, JokerCard } from "../components";
 
 // Punkty w krótkim zapisie: +2.10, −2.10, 0
 const fmtPts = v => (v > 0 ? `+${v.toFixed(2)}` : v < 0 ? `−${Math.abs(v).toFixed(2)}` : "0");
@@ -151,144 +151,9 @@ function JokerBar({ tip, match }) {
   );
 }
 
-// ── OGŁOSZENIA (Dziad miesiąca, podsumowanie kolejki, ankiety) ────────────────
-// Schowane ogłoszenia pamiętamy w przeglądarce
-const isDismissed = key => { try { return localStorage.getItem(key) === "1"; } catch { return false; } };
-const dismiss = key => { try { localStorage.setItem(key, "1"); } catch { /* brak dostępu do pamięci przeglądarki */ } };
-
-// Jeden cienki pasek nad meczami; po dotknięciu rozwija pełne karty
-function Announcements({ items }) {
-  const [open, setOpen] = useState(false);
-  if (items.length === 0) return null;
-  const cta = items.some(i => i.cta);
-  return (
-    <div className={`ann ${open ? "open" : ""}`}>
-      <button className="ann-bar" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <span className="ann-ic" aria-hidden="true">{items.slice(0, 3).map(i => <i key={i.key}>{i.icon}</i>)}</span>
-        <span className="ann-txt">{open ? (items.length === 1 ? "Ogłoszenie" : `Ogłoszenia (${items.length})`) : items[0].short}</span>
-        {!open && items.length > 1 && <span className="ann-more">+{items.length - 1}</span>}
-        {!open && cta && <span className="ann-dot" aria-label="Czeka na Twój głos" />}
-        <span className="ann-chev">{open ? "Zwiń ▴" : "▾"}</span>
-      </button>
-      {open && <div className="ann-body">{items.map(i => <div key={i.key}>{i.node}</div>)}</div>}
-    </div>
-  );
-}
-
-// „Dziad miesiąca” — od grudnia 2026 najniższa średnia punktów na typ, wcześniej najmniej punktów
-function MonthDziad({ dziad, userId, onHide }) {
-  const many = dziad.dziady.length > 1;
-  const main = dziad.dziady[0];
-  const val = r => (dziad.byAvg ? `${r.avg.toFixed(2)}` : r.pts.toFixed(2));
-  return (
-    <div className="dz-card">
-      <div className="rs-top">
-        <div>
-          <div className="rs-title">{many ? "Dziadowie" : "Dziad"} {dziad.month}</div>
-          <div className="rs-sub">{dziad.playerCount} {plural(dziad.playerCount, "gracz", "graczy", "graczy")} · {dziad.matchCount} {plural(dziad.matchCount, "mecz", "mecze", "meczów")} ze wszystkich lig</div>
-        </div>
-        <button className="rs-x" onClick={onHide} aria-label="Schowaj ogłoszenie">✕</button>
-      </div>
-      <div className="dz-win">
-        <div className="dz-big" aria-hidden="true">👴</div>
-        <div style={{ minWidth: 0 }}>
-          <div className="dz-name">
-            {dziad.dziady.map(r => r.profile.name).join(", ")}
-            {dziad.dziady.some(r => r.profile.id === userId) && <span className="lbme" style={{ marginLeft: 8 }}>TY</span>}
-          </div>
-          <div className="dz-det">
-            {dziad.byAvg ? <>{main.avg.toFixed(2)} pkt na typ {dziad.inMonth}</> : <>{main.pts.toFixed(2)} pkt {dziad.inMonth}</>}
-            {!many && <> · {main.correct} z {main.tips} {plural(main.tips, "typu", "typów", "typów")} trafionych</>}
-          </div>
-        </div>
-      </div>
-      {dziad.above.length > 0 && <>
-        <div className="rs-sec">Tuż nad kreską{dziad.byAvg && " · pkt na typ"}</div>
-        {dziad.above.map(r => (
-          <div key={r.profile.id} className="rs-row">
-            <ClubAvatar favoriteTeam={r.profile.favorite_team} name={r.profile.name} size={28} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
-              <div className="rs-det">{r.correct} z {r.tips} trafionych</div>
-            </div>
-            <div className="rs-val" style={{ color: "var(--ink)" }}>{val(r)}</div>
-          </div>
-        ))}
-      </>}
-      <div className="dz-foot">
-        {dziad.byAvg
-          ? <>Liczy się średnia punktów na typ, więc Dziadem zostaje ten, kto najsłabiej typował, a nie ten, kto typował najmniej. Biorą udział gracze z co najmniej {dziad.minTips} typami {dziad.inMonth}.</>
-          : <>Liczą się tylko gracze, którzy {dziad.inMonth} oddali choć jeden typ.</>}
-        {" "}{dziad.nextMonth.charAt(0).toUpperCase() + dziad.nextMonth.slice(1)} startuje od zera.
-      </div>
-    </div>
-  );
-}
-
-// ── PODSUMOWANIE KOLEJKI ──────────────────────────────────────────────────────
-function RoundSummary({ summary, userId, onHide }) {
-  const { matchCount, playerCount } = summary;
-
-  return (
-    <div className="rs">
-      <div className="rs-top">
-        <div>
-          <div className="rs-title">{summary.round} zakończona</div>
-          <div className="rs-sub">
-            {matchCount} {plural(matchCount, "mecz", "mecze", "meczów")} · {playerCount} {plural(playerCount, "gracz", "graczy", "graczy")}
-          </div>
-        </div>
-        <button className="rs-x" onClick={onHide} aria-label="Schowaj podsumowanie">✕</button>
-      </div>
-
-      <div className="rs-sec">Walka o gwiazdkę</div>
-      {summary.top.map(x => (
-        <div key={x.profile.id} className="rs-row">
-          <div className="rs-pos">{x.pos === 1 ? "⭐" : x.pos}</div>
-          <ClubAvatar favoriteTeam={x.profile.favorite_team} name={x.profile.name} size={30} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-name">{x.profile.name}{x.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
-            <div className="rs-det">{x.correct} z {matchCount} trafionych</div>
-          </div>
-          <div className="rs-val" style={{ color: x.pos === 1 ? "var(--gold)" : "var(--ink)" }}>{x.pts.toFixed(2)}</div>
-        </div>
-      ))}
-
-      {summary.best && (
-        <div className="rs-hl">
-          <div className="rs-ic" style={{ background: "rgba(var(--win-rgb),0.15)" }}>🎯</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-det" style={{ marginTop: 0, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, fontSize: 10 }}>Najwyższy trafiony kurs</div>
-            <div className="rs-name">{summary.best.names.join(", ")}</div>
-            <div className="rs-det">{summary.best.detail}</div>
-          </div>
-          <div className="rs-val" style={{ color: "var(--win)" }}>{summary.best.odds.toFixed(2)}</div>
-        </div>
-      )}
-
-      {summary.flop && (
-        <div className="rs-hl">
-          <div className="rs-ic" style={{ background: "rgba(var(--loss-rgb),0.15)" }}>🙈</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-det" style={{ marginTop: 0, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, fontSize: 10 }}>Wpadka kolejki</div>
-            <div className="rs-name">{summary.flop.profile.name}</div>
-            <div className="rs-det">{summary.flop.correct} z {matchCount} trafionych</div>
-          </div>
-          <div className="rs-val" style={{ color: "var(--loss)" }}>{summary.flop.pts.toFixed(2)}</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ── ZAKŁADKA MECZE ────────────────────────────────────────────────────────────
-export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVotes, userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onJoker, onLocked, missingCount, allMatches = [] }) {
-  const [, refresh] = useState(0);   // po schowaniu ogłoszenia
-  const summary = useMemo(
-    () => buildRoundSummary([...upcoming, ...finished], tips, profiles),
-    [upcoming, finished, tips, profiles]
-  );
-
+// Ogłoszenia (Dziad miesiąca, podsumowanie kolejki) i ankiety są na stronie głównej (HomeTab).
+export default function MatchesTab({ activeLg, userId, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onJoker, onLocked, missingCount, allMatches = [] }) {
   const sorted = useMemo(() => [...upcoming].sort((a, b) =>
     `${a.match_date} ${a.match_time}`.localeCompare(`${b.match_date} ${b.match_time}`)), [upcoming]);
   const rounds = useMemo(() => [...new Set(sorted.map(m => m.round).filter(Boolean))], [sorted]);
@@ -310,46 +175,9 @@ export default function MatchesTab({ activeLg, leaguePolls, pollOptions, pollVot
     : upcoming.some(m => jokerWeekend(m) === jokerWk && !isMatchLocked(m));
   const jokerBar = showJokerBar ? <JokerBar tip={jokerTip} match={jokerMatch} /> : null;
 
-  // Dziad poprzedniego miesiąca — przez pierwsze dni nowego miesiąca, we wszystkich ligach
-  const today = warsawNowKey().slice(0, 10);
-  const dziad = useMemo(
-    () => (Number(today.slice(8, 10)) <= DZIAD_DAYS ? buildMonthDziad(profiles, tips, allMatches, previousMonthKey(today)) : null),
-    [profiles, tips, allMatches, today]
-  );
-
-  // Ogłoszenia w jednym pasku nad meczami
-  const hide = key => { dismiss(key); refresh(x => x + 1); };
-  const announcements = [];
-  const dziadKey = dziad && `dziad-hidden-${dziad.monthKey}`;
-  if (dziad && !isDismissed(dziadKey)) announcements.push({
-    key: "dziad", icon: "👴",
-    short: `${dziad.dziady.length > 1 ? "Dziadowie" : "Dziad"} ${dziad.month}: ${dziad.dziady.map(r => r.profile.name).join(", ")}`,
-    node: <MonthDziad dziad={dziad} userId={userId} onHide={() => hide(dziadKey)} />,
-  });
-  const rsKey = summary && activeLg && `rs-hidden-${activeLg.id}-${summary.round}`;
-  if (rsKey && !isDismissed(rsKey)) {
-    const stars = summary.top.filter(x => x.pos === 1).map(x => x.profile.name);
-    announcements.push({
-      key: "rs", icon: "⭐",
-      short: stars.length ? `${summary.round}: gwiazdka dla ${stars.join(", ")}` : `${summary.round} zakończona`,
-      node: <RoundSummary summary={summary} userId={userId} onHide={() => hide(rsKey)} />,
-    });
-  }
-  leaguePolls.forEach(poll => {
-    const voted = pollVotes.some(v => v.poll_id === poll.id && v.user_id === userId);
-    const open = poll.status !== "closed";
-    announcements.push({
-      key: `poll-${poll.id}`, icon: "📊", cta: open && !voted,
-      short: `Ankieta: ${poll.question}${open && !voted ? " · zagłosuj" : ""}`,
-      node: <PollCard poll={poll} options={pollOptions} votes={pollVotes} userId={userId} onVote={onVote} />,
-    });
-  });
-
   return (
     <>
-      <Announcements items={announcements} />
-
-      {upcoming.length === 0 && finished.length === 0 && leaguePolls.length === 0 && (
+      {upcoming.length === 0 && finished.length === 0 && (
         <div className="empty">
           <div className="ei">📅</div>
           <div className="et">Brak meczów</div>
