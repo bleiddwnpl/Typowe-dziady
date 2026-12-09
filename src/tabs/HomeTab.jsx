@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { LEAGUE_LOGOS, plural, isMatchLocked, dateRangeLabel, warsawNowKey, DZIAD_DAYS, buildMonthDziad, previousMonthKey,
+import { plural, isMatchLocked, dateRangeLabel, warsawNowKey, DZIAD_DAYS, buildMonthDziad, previousMonthKey,
   buildRoundSummary, currentCouponWeekend, jokerWeekend, isCouponOpen, isCouponTest, POST_MAX, COMMENT_MAX,
   linkKind, X_STATUS_RE, safeMedia, warsawKeyOf, feedTimeLabel, postTimeLabel } from "../lib";
 import { ClubAvatar, PollCard, JokerCard } from "../components";
@@ -46,36 +46,6 @@ function WeekCard({ matches, leagues, myTips, missingByLeague, onLeague }) {
         {weekendOpen && isCouponOpen(wk) && !isCouponTest(wk) && <span className="hm-chip">🎟 kupon do pt. 12:00</span>}
       </div>
       {target && <button className="hm-cta" onClick={() => onLeague(target.id)}>{missing > 0 ? `Typuj · ${target.name} →` : "Zobacz mecze →"}</button>}
-    </div>
-  );
-}
-
-// ── KAFELKI LIG ───────────────────────────────────────────────────────────────
-function LeagueTiles({ leagues, matches, missingByLeague, onLeague }) {
-  const today = warsawNowKey().slice(0, 10);
-  return (
-    <div className="hm-leagues">
-      {leagues.map((l, i) => {
-        const up = matches.filter(m => m.league_id === l.id && m.status === "upcoming").sort((a, b) => kickoffKey(a).localeCompare(kickoffKey(b)));
-        const next = up.find(m => !isMatchLocked(m));
-        const rounds = [...new Set(up.map(m => m.round).filter(Boolean))];
-        const miss = missingByLeague[l.id] || 0;
-        const wide = leagues.length % 2 === 1 && i === leagues.length - 1;
-        return (
-          <button key={l.id} className={`hm-lg ${wide ? "wide" : ""}`} onClick={() => onLeague(l.id)}>
-            <img src={LEAGUE_LOGOS[l.name]} alt="" onError={e => { e.target.style.opacity = "0.2"; }} />
-            <div style={{ minWidth: 0 }}>
-              <div className="n">{l.name}</div>
-              <div className="i">
-                {up.length
-                  ? <>{rounds.length === 1 ? `${rounds[0]} · ` : ""}{up.length} {plural(up.length, "mecz", "mecze", "meczów")}{next && <><br />start {kickoffLabel(next, today)}</>}</>
-                  : "brak nadchodzących meczów"}
-              </div>
-            </div>
-            {miss > 0 ? <span className="b">{miss} bez typu</span> : next ? <span className="b ok">✓</span> : null}
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -548,8 +518,6 @@ export default function HomeTab(props) {
   return (
     <>
       <WeekCard matches={matches} leagues={leagues} myTips={myTips} missingByLeague={missingByLeague} onLeague={onLeague} />
-      <div className="hm-sec">Ligi</div>
-      <LeagueTiles leagues={leagues} matches={matches} missingByLeague={missingByLeague} onLeague={onLeague} />
       <Board {...props} />
     </>
   );
