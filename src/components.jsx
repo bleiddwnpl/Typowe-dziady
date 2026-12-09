@@ -593,6 +593,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
 
 // ── IKONY DOLNEGO MENU ────────────────────────────────────────────────────────
 const NAV_PATHS = {
+  home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" /></>,
   matches: <><circle cx="12" cy="12" r="9.5" /><path d="M12 7.2l3.3 2.4-1.25 3.9h-4.1L8.7 9.6z" /><path d="M12 7.2V2.8M15.3 9.6l4.1-1.4M14.05 13.5l2.6 3.6M9.95 13.5l-2.6 3.6M8.7 9.6L4.6 8.2" /></>,
   leaderboard: <><path d="M18 2H6v7a6 6 0 0 0 12 0V2z" /><path d="M6 4H4.5a2.5 2.5 0 0 0 0 5H6M18 4h1.5a2.5 2.5 0 0 1 0 5H18M12 15v4M8 22h8M10 19h4" /></>,
   stats: <><rect x="4" y="12" width="4" height="8" rx="1" /><rect x="10" y="5" width="4" height="15" rx="1" /><rect x="16" y="9" width="4" height="11" rx="1" /></>,
