@@ -115,6 +115,8 @@ const WD_SHORT = ["nd.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."];
 const kickoffShort = m => `${WD_SHORT[new Date(`${m.match_date}T12:00:00Z`).getUTCDay()]} ${m.match_time?.slice(0, 5)}`;
 
 function JokerBar({ tip, match }) {
+  const [open, setOpen] = useState(false);
+  // Joker jeszcze w ręce: pełny pasek z dużą kartą (zachęta do zagrania)
   if (!tip) return (
     <div className="jk-bar">
       <JokerCard size="lg" />
@@ -123,31 +125,31 @@ function JokerBar({ tip, match }) {
       <span className="tag">1 do zagrania</span>
     </div>
   );
+  // Joker zagrany: jedna linia, szczegóły po dotknięciu
   const label = `${match.home} – ${match.away}`;
   const win = jokerWin(match, tip.pick).toFixed(2), loss = jokerLoss(match, tip.pick).toFixed(2);
-  if (match.status === "finished") {
-    const hit = tip.pick === match.result;
-    return (
-      <div className={`jk-bar ${hit ? "" : "used"}`}>
-        <JokerCard size="lg" dim={!hit} />
-        <div><div className="t">{hit ? "Joker trafiony" : "Joker spalony"}: {label}</div>
-          <div className="s">{hit ? <>Typ {PICK_LABELS[tip.pick]} wszedł: <b>+{win} pkt</b>.</> : <>Typ {PICK_LABELS[tip.pick]} nie wszedł: <b style={{ color: "var(--loss)" }}>−{loss} pkt</b>.</>}</div></div>
-      </div>
-    );
-  }
-  if (isMatchLocked(match)) return (
-    <div className="jk-bar used">
-      <JokerCard size="lg" />
-      <div><div className="t">Joker w grze: {label}</div>
-        <div className="s">Typ {PICK_LABELS[tip.pick]}. Trafisz: <b>+{win}</b>, pudło: <b style={{ color: "var(--loss)" }}>−{loss} pkt</b>.</div></div>
-    </div>
-  );
+  const finished = match.status === "finished";
+  const hit = finished && tip.pick === match.result;
+  const locked = !finished && isMatchLocked(match);
+  const title = finished ? (hit ? "Joker trafiony" : "Joker spalony") : locked ? "Joker w grze" : "Joker";
+  const value = finished
+    ? (hit ? <b className="w">+{win}</b> : <b className="l">−{loss}</b>)
+    : <><b className="w">+{win}</b><span>/</span><b className="l">−{loss}</b></>;
+  const detail = finished
+    ? (hit ? <>Typ {PICK_LABELS[tip.pick]} wszedł: <b>+{win} pkt</b>.</> : <>Typ {PICK_LABELS[tip.pick]} nie wszedł: <b className="l">−{loss} pkt</b>.</>)
+    : locked
+      ? <>Typ {PICK_LABELS[tip.pick]}. Trafisz: <b>+{win}</b>, pudło: <b className="l">−{loss} pkt</b>.</>
+      : <>Typ {PICK_LABELS[tip.pick]}: <b>+{win}</b> albo <b className="l">−{loss} pkt</b>. Możesz go przenieść do {kickoffShort(match)}.</>;
   return (
-    <div className="jk-bar">
-      <JokerCard size="lg" />
-      <div><div className="t">Joker: {label}</div>
-        <div className="s">Typ {PICK_LABELS[tip.pick]}: <b>+{win}</b> albo <b style={{ color: "var(--loss)" }}>−{loss} pkt</b>. Możesz go przenieść do {kickoffShort(match)}.</div></div>
-    </div>
+    <button className={`jk-mini ${finished && !hit ? "burn" : ""} ${open ? "open" : ""}`} onClick={() => setOpen(o => !o)} aria-expanded={open}>
+      <span className="row">
+        <JokerCard size="sm" dim={finished && !hit} />
+        <span className="t"><span className="k">{title}:</span> <span className="p" title="Twój typ">{PICK_LABELS[tip.pick]}</span> {label}</span>
+        <span className="v">{value}</span>
+        <span className="ch" aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </span>
+      {open && <span className="s">{detail}</span>}
+    </button>
   );
 }
 
