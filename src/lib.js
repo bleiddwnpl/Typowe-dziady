@@ -314,6 +314,8 @@ export function buildRoundSummary(leagueMatches, tips, profiles) {
 
   return {
     round: latest.round,
+    key: Math.min(...latest.ms.map(m => Number(m.id))),   // wątek komentarzy na tablicy: round:<id>
+    last: latest.last,                                    // ostatni gwizdek kolejki (czas Warszawy)
     matchCount: latest.ms.length,
     playerCount: players.length,
     top: ranked.filter(x => x.pos <= 3).slice(0, 5),
@@ -748,4 +750,52 @@ export const oddsTrend = (match, pick) => {
   const now = parseFloat(match[`odds_${pick}`]), open = parseFloat(match[`odds_open_${pick}`]);
   if (!(now > 0) || !(open > 0) || Math.abs(now - open) < 0.05) return null;
   return { dir: now > open ? "up" : "down", from: open };
+};
+
+// ── TABLICA NA STRONIE GŁÓWNEJ ────────────────────────────────────────────────
+export const POST_MAX = 1000;     // znaków we wpisie (to samo pilnuje baza)
+export const COMMENT_MAX = 500;   // znaków w komentarzu (to samo pilnuje baza)
+// Link do wpisu z X: x.com/<konto>/status/<numer> (także twitter.com i serwisy fx/vx)
+export const X_STATUS_RE = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter|fxtwitter|vxtwitter|fixupx|fixvx)\.com\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d{1,25})/i;
+export const youTubeId = url => {
+  const m = String(url || "").trim().match(/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i);
+  return m ? m[1] : null;
+};
+// Rodzaj linku we wpisie: youtube | x | web | bad
+export function linkKind(url) {
+  const u = String(url || "").trim();
+  if (!u) return null;
+  if (!/^https?:\/\/\S+$/i.test(u) || u.length > 500) return { kind: "bad" };
+  const yt = youTubeId(u);
+  if (yt) return { kind: "youtube", id: yt };
+  if (X_STATUS_RE.test(u)) return { kind: "x" };
+  try { return { kind: "web", host: new URL(u).hostname.replace(/^www\./, "") }; } catch { return { kind: "bad" }; }
+}
+// Obrazki i filmy z wpisów X pokazujemy tylko z serwerów X
+export const safeMedia = u => (typeof u === "string" && /^https:\/\/(?:pbs|video|abs)\.twimg\.com\//.test(u) ? u : null);
+
+// Dowolna data → „2026-12-09T11:47:00” w czasie Warszawy (do sortowania tablicy)
+export const warsawKeyOf = date => new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
+}).format(new Date(date)).replace(" ", "T");
+
+// Czas na tablicy: „dziś, 9:12”, „wczoraj, 21:40”, „pon., 18:05”, „7 grudnia”, „7 grudnia 2025”
+const WD_SHORT_PL = ["nd.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."];
+export function feedTimeLabel(key, nowKey = warsawNowKey(), withTime = true) {
+  const d = key.slice(0, 10), t = key.slice(11, 16).replace(/^0/, "");
+  const today = nowKey.slice(0, 10);
+  const at = withTime && t !== "0:00" ? `, ${t}` : "";
+  if (d === today) return `dziś${at}`;
+  if (d === addDays(today, -1)) return `wczoraj${at}`;
+  const ago = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`)) / 86400000);
+  if (withTime && ago > 0 && ago < 6) return `${WD_SHORT_PL[new Date(`${d}T12:00:00Z`).getUTCDay()]}${at}`;
+  const [y, m, dd] = d.split("-").map(Number);
+  return `${dd} ${MONTHS_GEN[m - 1]}${String(y) !== today.slice(0, 4) ? ` ${y}` : ""}`;
+}
+export const postTimeLabel = (iso, now = Date.now()) => {
+  const mins = (now - Date.parse(iso)) / 60000;
+  if (mins < 1) return "przed chwilą";
+  if (mins < 60) return `${Math.floor(mins)} min temu`;
+  return feedTimeLabel(warsawKeyOf(iso));
 };
