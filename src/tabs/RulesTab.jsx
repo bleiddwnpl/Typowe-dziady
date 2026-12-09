@@ -38,6 +38,8 @@ const QA = [
     <>Gramy za <b>{COUPON_STAKE} zł</b>. Bukmacher pobiera {Math.round(STAKE_TAX * 100)}% podatku od stawki, więc w grze jest {zl(couponPayout(1).inPlay)}. Od wygranej powyżej {WIN_TAX_THRESHOLD} zł potrąca dodatkowo {Math.round(WIN_TAX * 100)}% podatku.</>],
   ["Jak działa pula z kuponów?",
     <>Admin stawia {COUPON_STAKE} zł na każdy kupon. Gdy kupon wejdzie, wygrana po podatkach minus stawka <b>trafia do puli</b> — ale dopóki bilans wszystkich kuponów jest na minusie, wygrane najpierw zwracają adminowi postawione stawki. Bilans liczymy przez cały sezon, więc przegrany kupon zmniejsza pulę o {COUPON_STAKE} zł. Na koniec sezonu pula dzieli się: 1. miejsce 35%, 2. miejsce 20%, 3. miejsce 10%, zwycięzca Ekstraklasy 35% — na dokładkę do nagród gwarantowanych. Liczą się kupony od weekendu {weekendLabel(firstRealCouponWeekend())}.</>],
+  ["Kto może pisać na tablicy?",
+    <>Każdy. Na stronie głównej dodajesz wpis: tekst, film z YouTube, wpis z X albo link. Pod każdym wpisem, ankietą, podsumowaniem kolejki i Dziadem miesiąca można komentować. Swój wpis i komentarz możesz usunąć. Admin usuwa treści nieodpowiednie i przypina ważne ogłoszenia na górze.</>],
   ["Kiedy dodają się mecze?",
     <>Mecze najbliższego weekendu (od piątku do poniedziałku) z Ekstraklasy, Premier League, La Liga i Serie A dodają się same <b>we wtorek o 8:00</b>. Mecze Ligi Mistrzów dodaje admin.</>],
   ["Skąd są kursy i kiedy się zmieniają?",
