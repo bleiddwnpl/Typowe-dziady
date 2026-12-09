@@ -192,14 +192,26 @@ function PostMenu({ post, isAdmin, onPin, onDelete }) {
 }
 
 // ── FORMULARZ NOWEGO WPISU ────────────────────────────────────────────────────
-function Composer({ profile, isAdmin, board, onClose }) {
+function Composer({ profile, isAdmin, board }) {
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
+  const [showLink, setShowLink] = useState(false);
   const [pin, setPin] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState(false);
   const [xPrev, setXPrev] = useState(null); // null | "loading" | { ok, embed, message }
+  const wrap = useRef(null);
+  const area = useRef(null);
   const k = linkKind(url);
   const isX = k?.kind === "x";
+
+  // Pole rośnie razem z tekstem (bez osobnego panelu)
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [text, active]);
 
   // Podgląd wpisu z X: pobieramy chwilę po wklejeniu linku
   useEffect(() => {
@@ -210,39 +222,55 @@ function Composer({ profile, isAdmin, board, onClose }) {
     return () => { live = false; clearTimeout(t); };
   }, [url, isX]); // eslint-disable-line
 
+  const reset = () => { setText(""); setUrl(""); setShowLink(false); setPin(false); setActive(false); area.current?.blur(); };
+  // Pusty formularz zwija się, gdy wyjdziesz z pola
+  const onBlur = () => setTimeout(() => {
+    if (wrap.current && !wrap.current.contains(document.activeElement) && !area.current?.value && !url) { setShowLink(false); setActive(false); }
+  }, 150);
+
   const hint = !k ? null
     : k.kind === "bad" ? <span className="bad">Link musi zaczynać się od https://</span>
-    : k.kind === "youtube" ? "▶ film z YouTube — pokaże się z miniaturą i odtworzy w aplikacji"
-    : k.kind === "x" ? "𝕏 wpis z X — treść, zdjęcia i film pokażą się w karcie"
-    : `🔗 link do ${k.host} — pokaże się jako karta`;
+    : k.kind === "youtube" ? "▶ film z YouTube — pokaże się z miniaturą"
+    : k.kind === "x" ? null
+    : `🔗 ${k.host} — pokaże się jako karta`;
   const canSend = !busy && k?.kind !== "bad" && (text.trim() || k);
   const publish = async () => {
     if (!canSend) return;
     setBusy(true);
     const ok = await board.addPost({ body: text, link: url, pinned: isAdmin && pin });
     setBusy(false);
-    if (ok) onClose();
+    if (ok) reset();
   };
   const xe = xPrev && xPrev !== "loading" && xPrev.ok ? xPrev.embed : null;
   return (
-    <div className="hm-new">
-      <div className="hm-new-who"><ClubAvatar favoriteTeam={profile?.favorite_team} name={profile?.name || ""} size={26} /> {profile?.name}</div>
-      <textarea value={text} maxLength={POST_MAX} onChange={e => setText(e.target.value)} placeholder="Co słychać? Napisz coś do ekipy…" autoFocus aria-label="Treść wpisu" />
-      <input type="url" inputMode="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="Link (YouTube, X, strona) — opcjonalnie" aria-label="Link" />
-      {hint && <div className="det">{hint}</div>}
-      {isX && xPrev === "loading" && <div className="hm-fetched wait">⏳ Pobieram wpis z X…</div>}
-      {isX && xe && (
+    <div className={`hm-new ${active ? "on" : ""}`} ref={wrap} onBlur={onBlur}>
+      <div className="hm-new-line">
+        <ClubAvatar favoriteTeam={profile?.favorite_team} name={profile?.name || ""} size={30} />
+        <textarea ref={area} rows={1} value={text} maxLength={POST_MAX} onChange={e => setText(e.target.value)} onFocus={() => setActive(true)}
+          placeholder="Napisz coś do ekipy…" aria-label="Treść wpisu" />
+      </div>
+      {active && showLink && (
+        <input type="url" inputMode="url" value={url} onChange={e => setUrl(e.target.value)} autoFocus
+          placeholder="Wklej link: YouTube, X albo strona" aria-label="Link" />
+      )}
+      {active && hint && <div className="det">{hint}</div>}
+      {active && isX && xPrev === "loading" && <div className="hm-fetched wait">⏳ Pobieram wpis z X…</div>}
+      {active && isX && xe && (
         <div className="hm-fetched"><span>✓</span><div><b>Pobrano wpis:</b> {xe.name} — „{(xe.text || "").slice(0, 70)}{(xe.text || "").length > 70 ? "…" : ""}”
           {xe.photos?.length ? ` · ${xe.photos.length} ${plural(xe.photos.length, "zdjęcie", "zdjęcia", "zdjęć")}` : ""}{xe.video ? " · film" : ""}</div></div>
       )}
-      {isX && xPrev && xPrev !== "loading" && !xPrev.ok && <div className="hm-fetched no">{xPrev.message || "Nie udało się pobrać wpisu"} — pokaże się jako link.</div>}
-      <div className="row">
-        {isAdmin && <label><input type="checkbox" checked={pin} onChange={e => setPin(e.target.checked)} /> Przypnij</label>}
-        <span className="sp" />
-        {text.length > POST_MAX - 100 && <span className="cnt">{POST_MAX - text.length}</span>}
-        <button className="cancel" onClick={onClose} disabled={busy}>Anuluj</button>
-        <button className="pub" onClick={publish} disabled={!canSend}>{busy ? "Publikuję…" : "Opublikuj"}</button>
-      </div>
+      {active && isX && xPrev && xPrev !== "loading" && !xPrev.ok && <div className="hm-fetched no">{xPrev.message || "Nie udało się pobrać wpisu"} — pokaże się jako link.</div>}
+      {active && (
+        <div className="row">
+          <span className="as">jako <b>{profile?.name}</b></span>
+          {!showLink && <button className="lnk" onClick={() => setShowLink(true)}>🔗 Link</button>}
+          {isAdmin && <label title="Przypnij na górze"><input type="checkbox" checked={pin} onChange={e => setPin(e.target.checked)} /> 📌</label>}
+          <span className="sp" />
+          {text.length > POST_MAX - 100 && <span className="cnt">{POST_MAX - text.length}</span>}
+          <button className="cancel" onClick={reset} disabled={busy}>Anuluj</button>
+          <button className="pub" onClick={publish} disabled={!canSend}>{busy ? "…" : "Opublikuj"}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -250,7 +278,6 @@ function Composer({ profile, isAdmin, board, onClose }) {
 // ── TABLICA ───────────────────────────────────────────────────────────────────
 function Board({ user, profile, profiles, notify }) {
   const board = useBoard(user, notify);
-  const [writing, setWriting] = useState(false);
   const [limit, setLimit] = useState(FEED_PAGE);
   const isAdmin = !!profile?.is_admin;
   const byId = useMemo(() => new Map(profiles.map(p => [p.id, p])), [profiles]);
@@ -295,13 +322,8 @@ function Board({ user, profile, profiles, notify }) {
     <>
       {board.missing ? (
         <div className="hm-empty">{isAdmin ? "Tablica czeka na uruchomienie skryptu tablica.sql w Supabase." : "Tablica wkrótce ruszy."}</div>
-      ) : writing ? (
-        <Composer profile={profile} isAdmin={isAdmin} board={board} onClose={() => setWriting(false)} />
       ) : (
-        <button className="hm-start" onClick={() => setWriting(true)}>
-          <ClubAvatar favoriteTeam={profile?.favorite_team} name={profile?.name || ""} size={30} />
-          <span className="ph">Napisz coś do ekipy…</span><span className="ic">▶ 𝕏 🔗</span>
-        </button>
+        <Composer profile={profile} isAdmin={isAdmin} board={board} />
       )}
       {board.ready && posts.length === 0 && !board.missing && <div className="hm-empty">Tablica jest pusta. Napisz pierwszy wpis!</div>}
       {posts.slice(0, limit).map(render)}
