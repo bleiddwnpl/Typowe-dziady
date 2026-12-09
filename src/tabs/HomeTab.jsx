@@ -1,55 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { plural, isMatchLocked, dateRangeLabel, warsawNowKey, DZIAD_DAYS, buildMonthDziad, previousMonthKey,
-  buildRoundSummary, currentCouponWeekend, jokerWeekend, isCouponOpen, isCouponTest, POST_MAX, COMMENT_MAX,
-  linkKind, X_STATUS_RE, safeMedia, warsawKeyOf, feedTimeLabel, postTimeLabel } from "../lib";
-import { ClubAvatar, PollCard, JokerCard } from "../components";
+import { plural, POST_MAX, COMMENT_MAX, linkKind, X_STATUS_RE, safeMedia, postTimeLabel } from "../lib";
+import { ClubAvatar } from "../components";
 import { useBoard } from "../useBoard";
 
 const FEED_PAGE = 15;
-const WD_SHORT = ["nd.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."];
-const kickoffKey = m => `${m.match_date}T${m.match_time?.slice(0, 5)}`;
-function kickoffLabel(m, today) {
-  const t = m.match_time?.slice(0, 5).replace(/^0/, "");
-  if (m.match_date === today) return `dziś ${t}`;
-  return `${WD_SHORT[new Date(`${m.match_date}T12:00:00Z`).getUTCDay()]} ${t}`;
-}
-
-// ── KARTA „DO TYPOWANIA” ──────────────────────────────────────────────────────
-function WeekCard({ matches, leagues, myTips, missingByLeague, onLeague }) {
-  const today = warsawNowKey().slice(0, 10);
-  const open = matches.filter(m => m.status === "upcoming" && !isMatchLocked(m)).sort((a, b) => kickoffKey(a).localeCompare(kickoffKey(b)));
-  const tipped = new Set(myTips.map(t => t.match_id));
-  const missing = Object.values(missingByLeague).reduce((s, n) => s + n, 0);
-  if (!open.length) return (
-    <div className="hm-week calm">
-      <div className="t">Do typowania</div>
-      <div className="h">Brak meczów</div>
-      <div className="s">Nowe mecze weekendu dodają się we wtorek rano.</div>
-    </div>
-  );
-  const firstMissing = open.find(m => !tipped.has(m.id));
-  const wk = currentCouponWeekend();
-  const byId = new Map(matches.map(m => [m.id, m]));
-  const jokerTip = myTips.find(t => t.joker && jokerWeekend(byId.get(t.match_id)) === wk);
-  const jokerMatch = jokerTip && byId.get(jokerTip.match_id);
-  const weekendOpen = open.some(m => jokerWeekend(m) === wk);
-  const target = leagues.find(l => missingByLeague[l.id] > 0) || leagues.find(l => open.some(m => m.league_id === l.id));
-  return (
-    <div className="hm-week">
-      <div className="t">Do typowania · {dateRangeLabel(open[0].match_date, open[open.length - 1].match_date)}</div>
-      <div className="h">{missing > 0 ? <>Masz <b>{missing} {plural(missing, "mecz", "mecze", "meczów")}</b> bez typu</> : <>Wszystko <b>obstawione</b> ✓</>}</div>
-      <div className="hm-chips">
-        {firstMissing && <span className="hm-chip warn">⏱ najbliższy bez typu: {kickoffLabel(firstMissing, today)}</span>}
-        {jokerMatch
-          ? <span className="hm-chip gold"><JokerCard size="xs" /> joker: {jokerMatch.home} – {jokerMatch.away}</span>
-          : weekendOpen && <span className="hm-chip gold"><JokerCard size="xs" /> joker do zagrania</span>}
-        {weekendOpen && isCouponOpen(wk) && !isCouponTest(wk) && <span className="hm-chip">🎟 kupon do pt. 12:00</span>}
-      </div>
-      {target && <button className="hm-cta" onClick={() => onLeague(target.id)}>{missing > 0 ? `Typuj · ${target.name} →` : "Zobacz mecze →"}</button>}
-    </div>
-  );
-}
-
 // ── TREŚCI WE WPISACH: YouTube, X, zwykły link ───────────────────────────────
 function YouTubeCard({ id }) {
   const [play, setPlay] = useState(false);
@@ -293,207 +247,52 @@ function Composer({ profile, isAdmin, board, onClose }) {
   );
 }
 
-// ── OGŁOSZENIA AUTOMATYCZNE: Dziad miesiąca i podsumowanie kolejki ────────────
-export function MonthDziad({ dziad, userId }) {
-  const many = dziad.dziady.length > 1;
-  const main = dziad.dziady[0];
-  const val = r => (dziad.byAvg ? `${r.avg.toFixed(2)}` : r.pts.toFixed(2));
-  return (
-    <div className="dz-card">
-      <div className="dz-win">
-        <div className="dz-big" aria-hidden="true">👴</div>
-        <div style={{ minWidth: 0 }}>
-          <div className="dz-name">
-            {dziad.dziady.map(r => r.profile.name).join(", ")}
-            {dziad.dziady.some(r => r.profile.id === userId) && <span className="lbme" style={{ marginLeft: 8 }}>TY</span>}
-          </div>
-          <div className="dz-det">
-            {dziad.byAvg ? <>{main.avg.toFixed(2)} pkt na typ {dziad.inMonth}</> : <>{main.pts.toFixed(2)} pkt {dziad.inMonth}</>}
-            {!many && <> · {main.correct} z {main.tips} {plural(main.tips, "typu", "typów", "typów")} trafionych</>}
-          </div>
-        </div>
-      </div>
-      {dziad.above.length > 0 && <>
-        <div className="rs-sec">Tuż nad kreską{dziad.byAvg && " · pkt na typ"}</div>
-        {dziad.above.map(r => (
-          <div key={r.profile.id} className="rs-row">
-            <ClubAvatar favoriteTeam={r.profile.favorite_team} name={r.profile.name} size={28} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
-              <div className="rs-det">{r.correct} z {r.tips} trafionych</div>
-            </div>
-            <div className="rs-val" style={{ color: "var(--ink)" }}>{val(r)}</div>
-          </div>
-        ))}
-      </>}
-      <div className="dz-foot">
-        {dziad.byAvg
-          ? <>Liczy się średnia punktów na typ, więc Dziadem zostaje ten, kto najsłabiej typował, a nie ten, kto typował najmniej. Biorą udział gracze z co najmniej {dziad.minTips} typami {dziad.inMonth}.</>
-          : <>Liczą się tylko gracze, którzy {dziad.inMonth} oddali choć jeden typ.</>}
-        {" "}{dziad.nextMonth.charAt(0).toUpperCase() + dziad.nextMonth.slice(1)} startuje od zera.
-      </div>
-    </div>
-  );
-}
-
-export function RoundSummary({ summary, userId }) {
-  const { matchCount } = summary;
-  return (
-    <div className="rs">
-      <div className="rs-sec">Walka o gwiazdkę</div>
-      {summary.top.map(x => (
-        <div key={x.profile.id} className="rs-row">
-          <div className="rs-pos">{x.pos === 1 ? "⭐" : x.pos}</div>
-          <ClubAvatar favoriteTeam={x.profile.favorite_team} name={x.profile.name} size={30} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-name">{x.profile.name}{x.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
-            <div className="rs-det">{x.correct} z {matchCount} trafionych</div>
-          </div>
-          <div className="rs-val" style={{ color: x.pos === 1 ? "var(--gold)" : "var(--ink)" }}>{x.pts.toFixed(2)}</div>
-        </div>
-      ))}
-      {summary.best && (
-        <div className="rs-hl">
-          <div className="rs-ic" style={{ background: "rgba(var(--win-rgb),0.15)" }}>🎯</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-det rs-cap">Najwyższy trafiony kurs</div>
-            <div className="rs-name">{summary.best.names.join(", ")}</div>
-            <div className="rs-det">{summary.best.detail}</div>
-          </div>
-          <div className="rs-val" style={{ color: "var(--win)" }}>{summary.best.odds.toFixed(2)}</div>
-        </div>
-      )}
-      {summary.flop && (
-        <div className="rs-hl">
-          <div className="rs-ic" style={{ background: "rgba(var(--loss-rgb),0.15)" }}>🙈</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-det rs-cap">Wpadka kolejki</div>
-            <div className="rs-name">{summary.flop.profile.name}</div>
-            <div className="rs-det">{summary.flop.correct} z {matchCount} trafionych</div>
-          </div>
-          <div className="rs-val" style={{ color: "var(--loss)" }}>{summary.flop.pts.toFixed(2)}</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Details({ label = "Szczegóły", children }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="hm-det" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Zwiń ▴" : `${label} ▾`}</button>
-      {open && <div className="hm-det-body">{children}</div>}
-    </>
-  );
-}
-
 // ── TABLICA ───────────────────────────────────────────────────────────────────
-function Board({ user, profile, profiles, players, leagues, matches, tips, polls, pollOptions, pollVotes, onVote, notify }) {
+function Board({ user, profile, profiles, notify }) {
   const board = useBoard(user, notify);
   const [writing, setWriting] = useState(false);
   const [limit, setLimit] = useState(FEED_PAGE);
   const isAdmin = !!profile?.is_admin;
   const byId = useMemo(() => new Map(profiles.map(p => [p.id, p])), [profiles]);
-  const nowKey = warsawNowKey();
-  const today = nowKey.slice(0, 10);
 
-  // Ogłoszenia automatyczne
-  const dziad = useMemo(
-    () => (Number(today.slice(8, 10)) <= DZIAD_DAYS ? buildMonthDziad(players, tips, matches, previousMonthKey(today)) : null),
-    [players, tips, matches, today]
-  );
-  const summaries = useMemo(() => leagues.map(l => {
-    const s = buildRoundSummary(matches.filter(m => m.league_id === l.id), tips, players);
-    return s ? { lg: l, s } : null;
-  }).filter(Boolean), [leagues, matches, tips, players]);
-
-  // Komentarze pogrupowane: po id wpisu i po temacie
+  // Komentarze pogrupowane po wpisach
   const threads = useMemo(() => {
     const map = new Map();
     board.comments.forEach(c => {
-      const k = c.post_id != null ? `post:${c.post_id}` : c.topic;
-      if (!map.has(k)) map.set(k, []);
-      map.get(k).push(c);
+      if (c.post_id == null) return;
+      if (!map.has(c.post_id)) map.set(c.post_id, []);
+      map.get(c.post_id).push(c);
     });
     return map;
   }, [board.comments]);
-  const commentsFor = (thread, target) => (
-    <Comments list={threads.get(thread) || []} byId={byId} userId={user.id} isAdmin={isAdmin}
-      onAdd={body => board.addComment(target, body)} onRemove={board.deleteComment} />
-  );
 
-  const items = useMemo(() => {
-    const list = [];
-    board.posts.forEach(p => list.push({ id: `post-${p.id}`, type: "post", key: warsawKeyOf(p.created_at), pinned: p.pinned, post: p }));
-    polls.forEach(pl => list.push({ id: `poll-${pl.id}`, type: "poll", key: warsawKeyOf(pl.created_at), poll: pl }));
-    if (dziad) list.push({ id: `dziad-${dziad.monthKey}`, type: "dziad", key: `${today.slice(0, 7)}-01T00:00:00` });
-    summaries.forEach(({ lg, s }) => list.push({ id: `round-${s.key}`, type: "round", key: `${s.last}:00`, lg, s }));
-    const pinned = list.filter(i => i.pinned).sort((a, b) => b.key.localeCompare(a.key));
-    const rest = list.filter(i => !i.pinned).sort((a, b) => b.key.localeCompare(a.key));
-    return [...pinned, ...rest];
-  }, [board.posts, polls, dziad, summaries, today]);
+  // Przypięte na górze, reszta od najnowszych
+  const posts = useMemo(() => [...board.posts].sort((a, b) =>
+    (b.pinned - a.pinned) || b.created_at.localeCompare(a.created_at)), [board.posts]);
 
-  const render = it => {
-    if (it.type === "post") {
-      const p = it.post, a = byId.get(p.user_id);
-      const canMenu = p.user_id === user.id || isAdmin;
-      return (
-        <FeedCard key={it.id} pinned={p.pinned}
-          head={<>
-            <ClubAvatar favoriteTeam={a?.favorite_team} name={a?.name || "Gracz"} size={32} />
-            <div style={{ minWidth: 0 }}>
-              <div className="who">{a?.name || "Gracz"}{a?.is_admin && <span className="badge">ADMIN</span>}</div>
-              <div className="when">{postTimeLabel(p.created_at)}</div>
-            </div>
-          </>}
-          menu={canMenu && <PostMenu post={p} isAdmin={isAdmin} onPin={() => board.togglePin(p)} onDelete={() => board.deletePost(p.id)} />}
-          comments={commentsFor(`post:${p.id}`, { post_id: p.id })}>
-          {p.body && <div className="hm-txt">{p.body}</div>}
-          <Attachment post={p} />
-        </FeedCard>
-      );
-    }
-    if (it.type === "poll") {
-      const pl = it.poll, lg = leagues.find(l => l.id === pl.league_id);
-      const voted = pollVotes.some(v => v.poll_id === pl.id && v.user_id === user.id);
-      return (
-        <FeedCard key={it.id}
-          head={<><span className="hm-sys">📊</span><div><div className="who">Ankieta{lg ? ` · ${lg.name}` : ""}</div><div className="when">{feedTimeLabel(it.key, nowKey)}{pl.status !== "closed" && !voted && " · czeka na Twój głos"}</div></div></>}
-          comments={commentsFor(`poll:${pl.id}`, { topic: `poll:${pl.id}` })}>
-          <div className="hm-pollwrap"><PollCard poll={pl} options={pollOptions} votes={pollVotes} userId={user.id} onVote={onVote} /></div>
-        </FeedCard>
-      );
-    }
-    if (it.type === "dziad") {
-      const names = dziad.dziady.map(r => r.profile.name).join(", "), main = dziad.dziady[0];
-      return (
-        <FeedCard key={it.id}
-          head={<><span className="hm-sys">👴</span><div><div className="who">{dziad.dziady.length > 1 ? "Dziadowie" : "Dziad"} {dziad.month}</div><div className="when">{feedTimeLabel(it.key, nowKey, false)}</div></div></>}
-          comments={commentsFor(`dziad:${dziad.monthKey}`, { topic: `dziad:${dziad.monthKey}` })}>
-          <div className="hm-sysrow"><b>{names}</b> — {dziad.byAvg ? `${main.avg.toFixed(2)} pkt na typ` : `${main.pts.toFixed(2)} pkt`} {dziad.inMonth}. {dziad.nextMonth.charAt(0).toUpperCase() + dziad.nextMonth.slice(1)} startuje od zera!</div>
-          <Details><MonthDziad dziad={dziad} userId={user.id} /></Details>
-        </FeedCard>
-      );
-    }
-    const { lg, s } = it;
-    const stars = s.top.filter(x => x.pos === 1);
+  const render = p => {
+    const a = byId.get(p.user_id);
+    const canMenu = p.user_id === user.id || isAdmin;
     return (
-      <FeedCard key={it.id}
-        head={<><span className="hm-sys">⭐</span><div><div className="who">{s.round} zakończona</div><div className="when">{lg.name} · {feedTimeLabel(it.key, nowKey, false)}</div></div></>}
-        comments={commentsFor(`round:${s.key}`, { topic: `round:${s.key}` })}>
-        <div className="hm-sysrow">
-          {stars.length > 0 && <>Gwiazdka dla {stars.map((x, i) => <span key={x.profile.id}>{i > 0 && (i === stars.length - 1 ? " i " : ", ")}<b>{x.profile.name}</b></span>)} ({stars[0].pts.toFixed(2)} pkt, {stars[0].correct} z {s.matchCount}).</>}
-          {s.best && <> Najwyższy trafiony kurs: <b>{s.best.names.join(", ")}</b>, {s.best.odds.toFixed(2)}.</>}
-        </div>
-        <Details><RoundSummary summary={s} userId={user.id} /></Details>
+      <FeedCard key={p.id} pinned={p.pinned}
+        head={<>
+          <ClubAvatar favoriteTeam={a?.favorite_team} name={a?.name || "Gracz"} size={32} />
+          <div style={{ minWidth: 0 }}>
+            <div className="who">{a?.name || "Gracz"}{a?.is_admin && <span className="badge">ADMIN</span>}</div>
+            <div className="when">{postTimeLabel(p.created_at)}</div>
+          </div>
+        </>}
+        menu={canMenu && <PostMenu post={p} isAdmin={isAdmin} onPin={() => board.togglePin(p)} onDelete={() => board.deletePost(p.id)} />}
+        comments={<Comments list={threads.get(p.id) || []} byId={byId} userId={user.id} isAdmin={isAdmin}
+          onAdd={body => board.addComment({ post_id: p.id }, body)} onRemove={board.deleteComment} />}>
+        {p.body && <div className="hm-txt">{p.body}</div>}
+        <Attachment post={p} />
       </FeedCard>
     );
   };
 
   return (
     <>
-      <div className="hm-sec">Tablica</div>
       {board.missing ? (
         <div className="hm-empty">{isAdmin ? "Tablica czeka na uruchomienie skryptu tablica.sql w Supabase." : "Tablica wkrótce ruszy."}</div>
       ) : writing ? (
@@ -504,21 +303,15 @@ function Board({ user, profile, profiles, players, leagues, matches, tips, polls
           <span className="ph">Napisz coś do ekipy…</span><span className="ic">▶ 𝕏 🔗</span>
         </button>
       )}
-      {board.ready && items.length === 0 && !board.missing && <div className="hm-empty">Tablica jest pusta. Napisz pierwszy wpis!</div>}
-      {items.slice(0, limit).map(render)}
-      {items.length > limit && <button className="hm-more" onClick={() => setLimit(l => l + FEED_PAGE)}>Starsze wpisy ({items.length - limit})</button>}
+      {board.ready && posts.length === 0 && !board.missing && <div className="hm-empty">Tablica jest pusta. Napisz pierwszy wpis!</div>}
+      {posts.slice(0, limit).map(render)}
+      {posts.length > limit && <button className="hm-more" onClick={() => setLimit(l => l + FEED_PAGE)}>Starsze wpisy ({posts.length - limit})</button>}
     </>
   );
 }
 
-// ── ZAKŁADKA START ────────────────────────────────────────────────────────────
-export default function HomeTab(props) {
-  const { user, leagues, matches, tips, missingByLeague, onLeague } = props;
-  const myTips = useMemo(() => tips.filter(t => t.user_id === user.id), [tips, user.id]);
-  return (
-    <>
-      <WeekCard matches={matches} leagues={leagues} myTips={myTips} missingByLeague={missingByLeague} onLeague={onLeague} />
-      <Board {...props} />
-    </>
-  );
+// ── ZAKŁADKA START: tylko wpisy graczy ───────────────────────────────────────
+// Ankiety, Dziad miesiąca i podsumowanie kolejki są nad meczami ligi (MatchesTab).
+export default function HomeTab({ user, profile, profiles, notify }) {
+  return <Board user={user} profile={profile} profiles={profiles} notify={notify} />;
 }
