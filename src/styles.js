@@ -581,6 +581,23 @@ button, input, select, textarea { font-family:inherit; }
 .jk-bar .s b { color:var(--gold); font-weight:700; }
 .jk-bar .tag { position:absolute; top:-10px; right:12px; flex-shrink:0; font-size:11px; font-weight:800; color:#2a1a00; background:var(--gold); border-radius:999px; padding:3px 9px; }
 .jk-bar.used { background:rgba(var(--ink-rgb),0.03); border-color:rgba(var(--ink-rgb),0.1); }
+/* Joker zagrany: pasek zwinięty do jednej linii, szczegóły po dotknięciu */
+.jk-mini { display:block; width:100%; margin:4px 0 14px; padding:8px 12px; border-radius:var(--r-md); text-align:left; cursor:pointer; font-family:inherit;
+  background:rgba(var(--gold-rgb),0.07); border:1px solid rgba(var(--gold-rgb),0.28); color:var(--ink); }
+.jk-mini.burn { background:rgba(var(--ink-rgb),0.03); border-color:rgba(var(--ink-rgb),0.1); }
+.jk-mini .row { display:flex; align-items:center; gap:10px; min-width:0; }
+.jk-mini .t { flex:1; min-width:0; font-size:13px; font-weight:600; color:rgba(var(--ink-rgb),0.85); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.jk-mini .t .k { font-weight:800; color:var(--gold); }
+.jk-mini.burn .t .k { color:rgba(var(--ink-rgb),0.6); }
+.jk-mini .t .p { display:inline-block; min-width:18px; padding:0 5px; border-radius:6px; background:rgba(var(--ink-rgb),0.1); color:var(--ink); font-size:12px; font-weight:800; text-align:center; line-height:18px; }
+.jk-mini .v { flex-shrink:0; display:flex; align-items:center; gap:3px; font-family:'Bebas Neue',sans-serif; font-size:17px; letter-spacing:0.3px; line-height:1; }
+.jk-mini .v span { color:rgba(var(--ink-rgb),0.3); }
+.jk-mini .w { color:var(--win); font-weight:400; }
+.jk-mini .l { color:var(--loss); font-weight:400; }
+.jk-mini .ch { flex-shrink:0; font-size:11px; color:rgba(var(--ink-rgb),0.4); }
+.jk-mini .s { display:block; margin:6px 0 1px 32px; font-size:12px; line-height:1.4; color:rgba(var(--ink-rgb),0.65); }
+.jk-mini .s b { color:var(--gold); font-weight:700; }
+.jk-mini .s b.l { color:var(--loss); }
 .res-jk { font-size:12px; font-weight:800; color:var(--gold); display:inline-flex; align-items:center; gap:6px; }
 .pwho .jk-card { margin-left:auto; }
 
