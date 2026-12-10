@@ -19,9 +19,9 @@ function Splash({ label }) {
   return (
     <>
       <style>{css}</style>
-      <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>
-        <div style={{ width: 52, height: 52, background: "linear-gradient(135deg,var(--accent-deep),var(--accent))", borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>⚽</div>
-        {label && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: "rgba(var(--accent-light-rgb),0.6)", letterSpacing: 3 }}>{label}</div>}
+      <div className="boot">
+        <div className="boot-logo">⚽</div>
+        {label && <div className="boot-label">{label}</div>}
       </div>
     </>
   );
