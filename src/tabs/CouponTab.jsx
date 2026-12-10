@@ -145,7 +145,7 @@ function CouponCard({ wk, number, coupon, userId, myPicks, profiles, ledger }) {
           {coupon.events.map(e => (
             <div key={e.match_id} className={`cz-ev ${coupon.killer?.match_id === e.match_id ? "killer" : ""}`}>
               <div className="st">{ICON[e.status]}</div>
-              <div style={{ minWidth: 0 }}>
+              <div className="min0">
                 <div className="m">{e.match.home} – {e.match.away}</div>
                 <div className="d">
                   {PICK_LABELS[e.pick]} · {e.voters.length} {plural(e.voters.length, "głos", "głosy", "głosów")}
@@ -318,7 +318,7 @@ export default function CouponTab({ matches, leagues, profiles, couponPicks, cou
       {!open && <PrizePool ledger={ledger} />}
 
       {history.length > 0 && <>
-        <div className="sh" style={{ marginTop: 16 }}>Poprzednie kupony</div>
+        <div className="sh mt16">Poprzednie kupony</div>
         <div className="cz-card">
           {history.map(w => {
             const c = couponFor(w);
@@ -329,7 +329,7 @@ export default function CouponTab({ matches, leagues, profiles, couponPicks, cou
             const e = ledger.byWeekend[w];
             return (
               <div key={w} className="cz-hist">
-                <div style={{ minWidth: 0 }}>
+                <div className="min0">
                   <div>#{numberOf(w)} · {weekendLabel(w)}<TestTag wk={w} /></div>
                   <div className="d">{desc}</div>
                 </div>
