@@ -29,7 +29,7 @@ const QA = [
   ["Kto wygrywa sezon?",
     <>Gracz z największą sumą punktów <b>ze wszystkich lig razem</b> — to tabela „Wszystkie ligi” w zakładce Tabela. Ekstraklasa ma dodatkowo osobny ranking z własną nagrodą.</>],
   ["Jak działa joker?",
-    <>Co weekend (mecze od piątku do poniedziałku, wszystkie ligi razem) masz <b>jednego jokera</b>. Kładziesz go na swój typ przyciskiem z kartą przy meczu. Trafiony typ z jokerem to <b>kurs × {JOKER_MULT}</b> — np. 2.10 daje 6.30 pkt. Pudło z jokerem zabiera <b>tyle punktów, ile wynosił kurs</b> — np. −2.10 pkt. Jokera możesz przenosić i zdejmować do rozpoczęcia meczu, na którym leży; potem zostaje. Niezagrany przepada. Nie działa na mecz specjalny. Po rozpoczęciu meczu wszyscy widzą, kto zagrał na nim jokera.</>],
+    <>Co weekend (mecze od piątku do poniedziałku, wszystkie ligi razem) masz <b>jednego jokera</b>. Kładziesz go z paska jokera nad meczami: dotknij „Wybierz mecz”, mecze z Twoim typem podświetlą się na złoto, dotknij jednego. Tak samo przenosisz go („Przenieś”) albo zdejmujesz. Trafiony typ z jokerem to <b>kurs × {JOKER_MULT}</b> — np. 2.10 daje 6.30 pkt. Pudło z jokerem zabiera <b>tyle punktów, ile wynosił kurs</b> — np. −2.10 pkt. Jokera możesz przenosić i zdejmować do rozpoczęcia meczu, na którym leży; potem zostaje. Niezagrany przepada. Nie działa na mecz specjalny. Po rozpoczęciu meczu wszyscy widzą, kto zagrał na nim jokera.</>],
   ["Jak działa mecz specjalny?",
     <>Przy wybranych hitach (np. El Clásico) zamiast 1, X lub 2 wpisujesz <b>dokładny wynik</b>. Trafiony dokładny wynik = kurs × {SPECIAL_EXACT_MULT}, trafiony tylko zwycięzca albo remis = zwykły kurs, pudło = 0 pkt. Wynik zmienisz do rozpoczęcia meczu.</>],
   ["Jak działa Strefa kuponów?",
