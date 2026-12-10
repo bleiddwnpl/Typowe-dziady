@@ -34,25 +34,25 @@ export function MatchFormFields({ data, onChange, leagues }) {
         <option value="">Wybierz ligę</option>
         {leagues.map(l => <option key={l.id} value={l.id}>{l.flag} {l.name}</option>)}
       </select>
-      <div style={{ display: "flex", gap: 8 }}>
-        <select className="msel" style={{ marginBottom: 0 }} value={data.home} onChange={e => onChange({ ...data, home: e.target.value })}>
+      <div className="row8">
+        <select className="msel mb0" value={data.home} onChange={e => onChange({ ...data, home: e.target.value })}>
           <option value="">Gospodarz</option>
           {teams.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
-        <select className="msel" style={{ marginBottom: 0 }} value={data.away} onChange={e => onChange({ ...data, away: e.target.value })}>
+        <select className="msel mb0" value={data.away} onChange={e => onChange({ ...data, away: e.target.value })}>
           <option value="">Gość</option>
           {teams.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
-        <input className="mi" style={{ marginBottom: 0 }} type="date" value={data.match_date} onChange={e => onChange({ ...data, match_date: e.target.value })} />
-        <input className="mi" style={{ marginBottom: 0 }} type="time" value={data.match_time} onChange={e => onChange({ ...data, match_time: e.target.value })} />
+      <div className="row8">
+        <input className="mi mb0" type="date" value={data.match_date} onChange={e => onChange({ ...data, match_date: e.target.value })} />
+        <input className="mi mb0" type="time" value={data.match_time} onChange={e => onChange({ ...data, match_time: e.target.value })} />
       </div>
-      <input className="mi" style={{ marginBottom: 0 }} placeholder="Kolejka (np. Kolejka 1)" value={data.round} onChange={e => onChange({ ...data, round: e.target.value })} />
-      <div style={{ display: "flex", gap: 8 }}>
-        <input className="mi" style={{ marginBottom: 0 }} type="number" step="0.01" min="1" placeholder="Kurs 1" value={data.odds_home} onChange={e => onChange({ ...data, odds_home: e.target.value })} />
-        <input className="mi" style={{ marginBottom: 0 }} type="number" step="0.01" min="1" placeholder="Kurs X" value={data.odds_draw} onChange={e => onChange({ ...data, odds_draw: e.target.value })} />
-        <input className="mi" style={{ marginBottom: 0 }} type="number" step="0.01" min="1" placeholder="Kurs 2" value={data.odds_away} onChange={e => onChange({ ...data, odds_away: e.target.value })} />
+      <input className="mi mb0" placeholder="Kolejka (np. Kolejka 1)" value={data.round} onChange={e => onChange({ ...data, round: e.target.value })} />
+      <div className="row8">
+        <input className="mi mb0" type="number" step="0.01" min="1" placeholder="Kurs 1" value={data.odds_home} onChange={e => onChange({ ...data, odds_home: e.target.value })} />
+        <input className="mi mb0" type="number" step="0.01" min="1" placeholder="Kurs X" value={data.odds_draw} onChange={e => onChange({ ...data, odds_draw: e.target.value })} />
+        <input className="mi mb0" type="number" step="0.01" min="1" placeholder="Kurs 2" value={data.odds_away} onChange={e => onChange({ ...data, odds_away: e.target.value })} />
       </div>
     </div>
   );
@@ -93,29 +93,29 @@ export function TeamPicker({ onSave, onSkip }) {
   const [sel, setSel] = useState(null);
   useSheetClose(onSkip);
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center", backdropFilter: "blur(20px)" }}>
-      <div style={{ background: "var(--bg-raised)", border: "1px solid rgba(var(--ink-rgb),0.1)", borderRadius: "28px 28px 0 0", padding: "28px 20px 48px", width: "100%", maxWidth: 480, maxHeight: "90vh", display: "flex", flexDirection: "column" }}>
-        <div style={{ width: 36, height: 4, background: "rgba(var(--ink-rgb),0.15)", borderRadius: 2, margin: "0 auto 20px" }} />
+    <div className="sheet-bg">
+      <div className="sheet">
+        <div className="mh" />
         <div className="mtt" style={{ textAlign: "center" }}>Twój ulubiony klub</div>
-        <div style={{ fontSize: 12, color: "rgba(var(--ink-rgb),0.4)", textAlign: "center", marginBottom: 18 }}>Logo pojawi się przy Twoim nicku w rankingu i czacie</div>
+        <div className="sheet-note">Logo pojawi się przy Twoim nicku w rankingu i czacie</div>
         <div style={{ overflowY: "auto", flex: 1 }}>
           {Object.entries(TEAMS_BY_LEAGUE).map(([lgName, teams]) => (
             <div key={lgName}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(var(--ink-rgb),0.3)", letterSpacing: 2, textTransform: "uppercase", padding: "10px 4px 6px" }}>{lgName}</div>
+              <div className="cap sheet-lg">{lgName}</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8, marginBottom: 8 }}>
                 {Object.entries(teams).map(([name, logo]) => (
                   <button type="button" className="picker-tile" key={name} onClick={() => setSel(name)} aria-pressed={sel === name}
-                    style={{ background: sel === name ? "rgba(var(--accent-rgb),0.15)" : "rgba(var(--ink-rgb),0.04)", border: `1.5px solid ${sel === name ? "var(--accent)" : "rgba(var(--ink-rgb),0.08)"}`, borderRadius: 12, padding: "10px 6px", textAlign: "center", cursor: "pointer", transition: "all 0.18s" }}>
+                    style={{ background: sel === name ? "rgba(var(--accent-rgb),0.15)" : "rgba(var(--ink-rgb),0.04)", border: `1.5px solid ${sel === name ? "var(--accent)" : "rgba(var(--ink-rgb),0.08)"}`, borderRadius: "var(--r-md)", padding: "10px 6px", textAlign: "center", cursor: "pointer", transition: "all 0.18s" }}>
                     <img src={logo} alt={name} style={{ width: 36, height: 36, objectFit: "contain", display: "block", margin: "0 auto 5px" }} onError={e => { e.target.style.opacity = "0.2"; }} />
-                    <div style={{ fontSize: 10, color: sel === name ? "var(--accent-light)" : "rgba(var(--ink-rgb),0.5)", fontWeight: 600, lineHeight: 1.2 }}>{name}</div>
+                    <div style={{ fontSize: "var(--fs-xs)", color: sel === name ? "var(--accent-light)" : "rgba(var(--ink-rgb),0.5)", fontWeight: 600, lineHeight: 1.2 }}>{name}</div>
                   </button>
                 ))}
               </div>
             </div>
           ))}
         </div>
-        <button onClick={() => onSave(sel)} disabled={!sel} style={{ width: "100%", padding: 14, background: "linear-gradient(135deg,var(--accent-deep),var(--accent))", border: "none", borderRadius: 14, color: "var(--ink)", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: sel ? "pointer" : "not-allowed", marginTop: 14, opacity: sel ? 1 : 0.35 }}>Zapisz wybór →</button>
-        <button onClick={onSkip} style={{ width: "100%", padding: 10, background: "transparent", border: "none", color: "rgba(var(--ink-rgb),0.3)", fontFamily: "inherit", fontSize: 13, cursor: "pointer", marginTop: 6 }}>Pomiń na razie</button>
+        <button onClick={() => onSave(sel)} disabled={!sel} style={{ width: "100%", padding: 14, background: "linear-gradient(135deg,var(--accent-deep),var(--accent))", border: "none", borderRadius: "var(--r-md)", color: "var(--ink)", fontFamily: "inherit", fontSize: "var(--fs-base)", fontWeight: 700, cursor: sel ? "pointer" : "not-allowed", marginTop: 14, opacity: sel ? 1 : 0.35 }}>Zapisz wybór →</button>
+        <button className="sheet-skip" onClick={onSkip}>Pomiń na razie</button>
       </div>
     </div>
   );
@@ -139,18 +139,18 @@ export function TipDistribution({ stats }) {
   const d = Math.round((stats.draw / total) * 100);
   const a = 100 - h - d;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 10 }}>
-      <div style={{ display: "flex", height: 8, borderRadius: 8, overflow: "hidden", gap: 2 }}>
-        <div style={{ width: `${h}%`, background: "var(--win)", borderRadius: "8px 0 0 8px", transition: "width 0.4s" }} />
+    <div className="dist">
+      <div className="dist-bar">
+        <div style={{ width: `${h}%`, background: "var(--win)", borderRadius: "var(--r-sm) 0 0 var(--r-sm)", transition: "width 0.4s" }} />
         <div style={{ width: `${d}%`, background: "rgba(var(--ink-rgb),0.25)", transition: "width 0.4s" }} />
-        <div style={{ width: `${a}%`, background: "var(--loss)", borderRadius: "0 8px 8px 0", transition: "width 0.4s" }} />
+        <div style={{ width: `${a}%`, background: "var(--loss)", borderRadius: "0 var(--r-sm) var(--r-sm) 0", transition: "width 0.4s" }} />
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
+      <div className="dist-legend">
         {[["var(--win)","Gosp.",h],["rgba(var(--ink-rgb),0.5)","Remis",d],["var(--loss)","Gość",a]].map(([color,label,pct]) => (
-          <div key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <div className="dist-item" key={label}>
             <div style={{ width: 7, height: 7, borderRadius: "50%", background: color, flexShrink: 0 }} />
-            <span style={{ fontSize: 10, color: "rgba(var(--ink-rgb),0.45)", fontWeight: 700 }}>{label}</span>
-            <span style={{ fontSize: 11, fontWeight: 800, color }}>&nbsp;{pct}%</span>
+            <span className="dist-lbl">{label}</span>
+            <span style={{ fontSize: "var(--fs-xs)", fontWeight: 800, color }}>&nbsp;{pct}%</span>
           </div>
         ))}
       </div>
@@ -164,13 +164,13 @@ export function PollCard({ poll, options, votes, userId, onVote }) {
   const totalVotes = votes.filter(v => v.poll_id === poll.id).length;
   const closed = poll.status === "closed";
   return (
-    <div style={{ background: "rgba(var(--poll-rgb),0.04)", border: "1px solid rgba(var(--poll-rgb),0.15)", borderRadius: 20, marginBottom: 12, overflow: "hidden" }}>
-      <div style={{ padding: "10px 14px", background: "rgba(var(--poll-rgb),0.06)", borderBottom: "1px solid rgba(var(--poll-rgb),0.1)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: "var(--poll)", background: "rgba(var(--poll-rgb),0.1)", border: "1px solid rgba(var(--poll-rgb),0.2)", padding: "3px 10px", borderRadius: 20 }}>🗳️ ANKIETA</span>
-        <span style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.35)", fontWeight: 600 }}>{totalVotes} {plural(totalVotes, "głos", "głosy", "głosów")}{closed ? " · Zamknięta" : ""}</span>
+    <div className="poll">
+      <div className="poll-head">
+        <span className="poll-tag">🗳️ ANKIETA</span>
+        <span className="poll-count">{totalVotes} {plural(totalVotes, "głos", "głosy", "głosów")}{closed ? " · Zamknięta" : ""}</span>
       </div>
-      <div style={{ padding: "14px 14px 12px" }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)", marginBottom: 12, lineHeight: 1.4 }}>{poll.question}</div>
+      <div className="poll-body">
+        <div className="poll-q">{poll.question}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {options.filter(o => o.poll_id === poll.id).map(opt => {
             const optVotes = votes.filter(v => v.poll_id === poll.id && v.option_id === opt.id).length;
@@ -179,17 +179,17 @@ export function PollCard({ poll, options, votes, userId, onVote }) {
             const showBar = !!myVote || closed;
             return (
               <button key={opt.id} onClick={() => !myVote && !closed && onVote(poll.id, opt.id)} disabled={!!myVote || closed}
-                style={{ width: "100%", padding: "10px 14px", background: isMyVote ? "rgba(var(--poll-rgb),0.12)" : "rgba(var(--ink-rgb),0.04)", border: `1.5px solid ${isMyVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.1)"}`, borderRadius: 12, cursor: myVote || closed ? "default" : "pointer", position: "relative", overflow: "hidden", textAlign: "left", fontFamily: "inherit", transition: "all 0.2s" }}>
+                style={{ width: "100%", padding: "10px 14px", background: isMyVote ? "rgba(var(--poll-rgb),0.12)" : "rgba(var(--ink-rgb),0.04)", border: `1.5px solid ${isMyVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.1)"}`, borderRadius: "var(--r-md)", cursor: myVote || closed ? "default" : "pointer", position: "relative", overflow: "hidden", textAlign: "left", fontFamily: "inherit", transition: "all 0.2s" }}>
                 {showBar && <div style={{ position: "absolute", inset: 0, background: isMyVote ? "rgba(var(--poll-rgb),0.08)" : "rgba(var(--ink-rgb),0.03)", width: `${pct}%`, transition: "width 0.5s ease" }} />}
                 <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 14, fontWeight: isMyVote ? 700 : 500, color: isMyVote ? "#c4b5fd" : "var(--ink)" }}>{isMyVote && "✓ "}{opt.label}</span>
-                  {showBar && <span style={{ fontSize: 12, fontWeight: 700, color: isMyVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.4)" }}>{pct}%</span>}
+                  <span style={{ fontSize: "var(--fs-base)", fontWeight: isMyVote ? 700 : 500, color: isMyVote ? "var(--poll-light)" : "var(--ink)" }}>{isMyVote && "✓ "}{opt.label}</span>
+                  {showBar && <span style={{ fontSize: "var(--fs-sm)", fontWeight: 700, color: isMyVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.4)" }}>{pct}%</span>}
                 </div>
               </button>
             );
           })}
         </div>
-        <div style={{ marginTop: 10, fontSize: 12, color: myVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.3)", fontWeight: myVote ? 600 : 400, textAlign: "center" }}>
+        <div style={{ marginTop: 10, fontSize: "var(--fs-sm)", color: myVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.3)", fontWeight: myVote ? 600 : 400, textAlign: "center" }}>
           {myVote ? "Twoja opinia została zapisana ✓" : !closed ? "Zagłosuj — wyniki pojawią się po oddaniu głosu" : "Ankieta zamknięta"}
         </div>
       </div>
@@ -389,7 +389,7 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom, joker, on
 
   return (
     <div style={outer}>
-      <div style={{ borderRadius: split ? 22 : 24, overflow: "hidden", background: ft.bgDark }}>
+      <div style={{ borderRadius: "var(--r-lg)", overflow: "hidden", background: ft.bgDark }}>
         <div style={{ position: "relative", height: 160, overflow: "hidden" }}>
           {split ? <SplitPhotos homeFt={homeFt} awayFt={awayFt} /> : (
             <div style={{ position: "absolute", inset: 0, backgroundImage: `url('${photoFt.photo}')`, backgroundSize: "cover", backgroundPosition: "center",
@@ -402,8 +402,8 @@ function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom, joker, on
             <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} joker={jokerSide === "home"} />
             <WithJoker on={jokerSide === "draw"} lg>
             <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 0.5, color: "rgba(var(--ink-rgb),0.9)", textShadow: "0 1px 8px rgba(0,0,0,0.8)" }}>{match.match_time?.slice(0, 5)}</span>
-              {split && <span style={{ width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.6)", border: "1.5px solid rgba(255,255,255,0.6)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: "#fff" }}>X</span>}
+              <span className="fm-time">{match.match_time?.slice(0, 5)}</span>
+              {split && <span className="fm-x">X</span>}
             </span>
             </WithJoker>
             <FeaturedSide team={match.away} highlight={!neutral && (split || match.away === featured)} ft={split ? awayFt : ft} nameFirst compact={split} joker={jokerSide === "away"} />
@@ -508,7 +508,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
         <div className="sp-head">
           {art}
           <div className="sp-head-in">
-            <div style={{ minWidth: 0 }}>
+            <div className="min0">
               <div className="sp-title">{title}</div>
               <div className="sp-when">{finished ? "Koniec meczu · typy graczy" : "Typowanie zamknięte · typy graczy"}</div>
             </div>
@@ -520,7 +520,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
         {rows.map(({ t, p }) => (
           <div key={p.id} className={`${rowsCls} ${kind(t)}`}>
             <ClubAvatar favoriteTeam={p.favorite_team} name={p.name} size={24} />
-            <span className="n">{p.name}{p.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</span>
+            <span className="n">{p.name}{p.id === userId && <span className="lbme ml6">TY</span>}</span>
             <span className="p">{predLabel(t)}</span>
             {finished && <span className="k"><b>{(t.points || 0).toFixed(2)} pkt</b><small>{label(t)}</small></span>}
           </div>
@@ -550,7 +550,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
       {art}
       <div className="sp-in">
         <div className="sp-top">
-          <div style={{ minWidth: 0 }}>
+          <div className="min0">
             <div className="sp-title">{title}</div>
             <div className="sp-when">{formatDate(match.match_date)}, {time}{tipped > 0 ? ` · ${tipped} z ${profiles.length} już typuje` : ""}</div>
           </div>
