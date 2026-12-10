@@ -710,7 +710,7 @@ button, input, select, textarea { font-family:inherit; }
 .hm-new .pub:disabled { opacity:0.45; cursor:default; }
 .hm-cform .cin { padding:9px 14px; font-size:var(--fs-input); min-width:0; }
 .hm-fetched.no { background:rgba(var(--loss-rgb),0.1); color:var(--loss-light); }
-.hm-post { position:relative; border-radius:var(--r-lg); background:rgba(var(--ink-rgb),0.04); border:1px solid rgba(var(--ink-rgb),0.09); padding:14px; margin-bottom:10px; }
+.hm-post { --post-pad:14px; position:relative; border-radius:var(--r-lg); background:rgba(var(--ink-rgb),0.04); border:1px solid rgba(var(--ink-rgb),0.09); padding:var(--post-pad); margin-bottom:10px; }
 .hm-post.pin { border-color:rgba(var(--gold-rgb),0.4); background:linear-gradient(180deg, rgba(var(--gold-rgb),0.08), rgba(var(--ink-rgb),0.03)); }
 .hm-ph { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
 .hm-ph .who { font-size:var(--fs-md); font-weight:800; color:var(--ink); }
@@ -788,6 +788,12 @@ button, input, select, textarea { font-family:inherit; }
 .hm-xp .xq .qt { font-size:var(--fs-base); line-height:1.4; color:rgba(var(--ink-rgb),0.85); margin-top:3px; white-space:pre-wrap; word-break:break-word; }
 .hm-xp .xf { display:flex; align-items:center; gap:14px; margin-top:10px; font-size:var(--fs-sm); color:rgba(var(--ink-rgb),0.5); }
 .hm-xp .xf a { margin-left:auto; color:var(--x-blue); font-weight:700; text-decoration:none; }
+/* Wpis z X i film z YouTube na całą szerokość karty wpisu (bez pustych pasków po bokach);
+   tekst wpisu z X zaczyna się w tej samej linii co tekst posta, a zdjęcia i filmy sięgają krawędzi */
+.hm-post > .hm-xp { margin-left:calc(-1 * var(--post-pad)); margin-right:calc(-1 * var(--post-pad)); padding-left:var(--post-pad); padding-right:var(--post-pad);
+  border-radius:0; border-left:none; border-right:none; }
+.hm-post > .hm-yt { width:calc(100% + 2 * var(--post-pad)); margin-left:calc(-1 * var(--post-pad)); border-radius:0; }
+.hm-post > .hm-xp .xm { margin-left:calc(-1 * var(--post-pad)); margin-right:calc(-1 * var(--post-pad)); border-radius:0; border-left:none; border-right:none; }
 /* ── Klasy zamiast stylów wpisanych w komponenty ── */
 /* Pomocnicze: mają pierwszeństwo, tak jak dawne style w komponentach */
 .min0 { min-width:0 !important; }
