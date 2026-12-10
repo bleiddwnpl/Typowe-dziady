@@ -3,7 +3,7 @@ import { buildLeaderboard, couponMatchesById, buildCouponLedger, money, zl, COUP
   COUPON_MAX_PICKS, COUPON_SIZE, COUPON_MIN_VOTES, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, SPECIAL_EXACT_MULT, JOKER_MULT, DZIAD_MIN_TIPS } from "../lib";
 import { ClubAvatar, JokerCard } from "../components";
 
-const ODDS_API = <a href="https://the-odds-api.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-light)", fontWeight: 700 }}>The Odds API</a>;
+const ODDS_API = <a className="link-strong" href="https://the-odds-api.com" target="_blank" rel="noopener noreferrer">The Odds API</a>;
 
 // Najważniejsze zasady w kilku linijkach
 const CHEAT = [
@@ -11,8 +11,8 @@ const CHEAT = [
   ["🎯", <>Trafiony typ = <b>punkty jak kurs</b>, pudło = 0</>],
   ["⭐", <>Najlepszy w kolejce dostaje <b>gwiazdkę</b></>],
   ["🏆", <>Wygrywa <b>suma punktów</b> ze wszystkich lig</>],
-  [<JokerCard size="xs" />, <>Joker raz na weekend: trafienie <b>kurs × {JOKER_MULT}</b>, pudło <b>minus kurs</b></>],
-  ["🔥", <>Mecz specjalny: dokładny wynik = <b>kurs × {SPECIAL_EXACT_MULT}</b></>],
+  [<JokerCard size="xs" />, <>Joker raz na weekend: trafienie <b>kurs × {JOKER_MULT}</b>, pudło <b>minus kurs</b></>],
+  ["🔥", <>Mecz specjalny: dokładny wynik = <b>kurs × {SPECIAL_EXACT_MULT}</b></>],
   ["🧾", <>Kupon weekendu: typy <b>do piątku 12:00</b></>],
 ];
 
@@ -64,17 +64,17 @@ export default function RulesTab({ profiles, tips, matches, leagues, userId, cou
 
   // Nagroda = kwota gwarantowana + udział w puli z kuponów
   const look = {
-    p1: { name: "1. miejsce (wszystkie ligi)", color: "#ffd700", bg: "rgba(255,215,0,0.08)", leader: globalLb[0] },
-    p2: { name: "2. miejsce (wszystkie ligi)", color: "#c0c0c0", bg: "rgba(192,192,192,0.08)", leader: globalLb[1] },
-    p3: { name: "3. miejsce (wszystkie ligi)", color: "#cd7f32", bg: "rgba(205,127,50,0.08)", leader: globalLb[2] },
-    ekstra: { name: "Klasyfikacja Ekstraklasy — 1. miejsce", color: "#f97316", bg: "rgba(249,115,22,0.08)", leader: ekstraLb[0] },
+    p1: { name: "1. miejsce (wszystkie ligi)", color: "var(--medal-1)", bg: "rgba(var(--medal-1-rgb),0.12)", leader: globalLb[0] },
+    p2: { name: "2. miejsce (wszystkie ligi)", color: "var(--medal-2)", bg: "rgba(var(--medal-2-rgb),0.12)", leader: globalLb[1] },
+    p3: { name: "3. miejsce (wszystkie ligi)", color: "var(--medal-3)", bg: "rgba(var(--medal-3-rgb),0.12)", leader: globalLb[2] },
+    ekstra: { name: "Klasyfikacja Ekstraklasy — 1. miejsce", color: "var(--warn)", bg: "rgba(var(--warn-rgb),0.1)", leader: ekstraLb[0] },
   };
   const prizes = ledger.prizes.map(p => ({ ...p, ...look[p.key] }));
 
   return (
     <>
       <div className="sh">Nagrody</div>
-      <div className="rc" style={{ marginBottom: 10 }}>
+      <div className="rc mb10">
         <div className="rp-pool">
           <span>💰 Pula z kuponów</span>
           <b>{zl(ledger.pool)}</b>
@@ -83,7 +83,7 @@ export default function RulesTab({ profiles, tips, matches, leagues, userId, cou
           <div key={r.name} className="prow" style={{ borderBottom: i < arr.length - 1 ? "1px solid rgba(var(--ink-rgb),0.05)" : "none", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", width: "100%", gap: 12 }}>
               <div className="pic2" style={{ background: r.bg }}>{r.emoji}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="grow">
                 <div className="pnm">{r.name}</div>
                 <div className="psub">
                   <span>{r.guaranteed} zł gwarancji</span> + <span><b>{zl(r.bonus)}</b> z puli ({Math.round(r.share * 100)}%)</span>
@@ -94,23 +94,23 @@ export default function RulesTab({ profiles, tips, matches, leagues, userId, cou
             {r.leader && r.leader.points > 0 ? (
               <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 60, width: "100%" }}>
                 <ClubAvatar favoriteTeam={r.leader.favorite_team} name={r.leader.name} size={22} />
-                <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(var(--ink-rgb),0.7)" }}>{r.leader.name}</span>
+                <span className="pz-leader">{r.leader.name}</span>
                 {r.leader.id === userId && <span className="lbme">TY</span>}
-                <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: "rgba(var(--ink-rgb),0.4)" }}>{r.leader.points.toFixed(2)} pkt</span>
+                <span className="pz-pts">{r.leader.points.toFixed(2)} pkt</span>
               </div>
             ) : (
-              <div style={{ paddingLeft: 60, fontSize: 12, color: "rgba(var(--ink-rgb),0.2)" }}>Brak danych</div>
+              <div className="pz-none">Brak danych</div>
             )}
           </div>
         ))}
       </div>
 
-      <div className="sh" style={{ marginTop: 16 }}>Zasady w skrócie</div>
+      <div className="sh mt16">Zasady w skrócie</div>
       <div className="cheat">
         {CHEAT.map(([ic, txt], i) => <div key={i}><i aria-hidden="true">{ic}</i><span>{txt}</span></div>)}
       </div>
 
-      <div className="sh" style={{ marginTop: 16 }}>Pytania</div>
+      <div className="sh mt16">Pytania</div>
       <div className="qa">
         {QA.map(([q, a], i) => {
           const open = openQ === i;
