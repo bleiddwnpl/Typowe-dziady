@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS,
   JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend, isMatchLocked, groupFinishedRounds, hasPred, predLabel } from "../lib";
 import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard, JokerCard } from "../components";
@@ -114,23 +114,27 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
 const WD_SHORT = ["nd.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."];
 const kickoffShort = m => `${WD_SHORT[new Date(`${m.match_date}T12:00:00Z`).getUTCDay()]} ${m.match_time?.slice(0, 5)}`;
 
-function JokerBar({ tip, match }) {
+// Pasek jokera. Zagrywanie i przenoszenie: „Wybierz mecz” / „Przenieś” włącza tryb wyboru,
+// w którym mecze z Twoim typem podświetlają się na złoto i wystarczy dotknąć jednego.
+function JokerBar({ tip, match, canPick, onPick }) {
   const [open, setOpen] = useState(false);
-  // Joker jeszcze w ręce: pełny pasek z dużą kartą (zachęta do zagrania)
+  // Joker jeszcze w ręce: pełny pasek z dużą kartą
   if (!tip) return (
     <div className="jk-bar">
       <JokerCard size="lg" />
       <div><div className="t">Joker na ten weekend</div>
-        <div className="s">Dotknij <b>×{JOKER_MULT}</b> przy swoim typie. Trafisz: potrójne punkty. Pudło: minus kurs.</div></div>
+        <div className="s">{canPick ? <>Trafisz: <b>×{JOKER_MULT}</b> punkty. Pudło: minus kurs.</> : <>Obstaw mecz, a potem wybierz go dla jokera.</>}</div>
+        {canPick && <button className="jk-cta" onClick={onPick}>Wybierz mecz ›</button>}</div>
       <span className="tag">1 do zagrania</span>
     </div>
   );
-  // Joker zagrany: jedna linia, szczegóły po dotknięciu
+  // Joker zagrany: jedna linia
   const label = `${match.home} – ${match.away}`;
   const win = jokerWin(match, tip.pick).toFixed(2), loss = jokerLoss(match, tip.pick).toFixed(2);
   const finished = match.status === "finished";
   const hit = finished && tip.pick === match.result;
   const locked = !finished && isMatchLocked(match);
+  const movable = !finished && !locked && canPick;
   const title = finished ? (hit ? "Joker trafiony" : "Joker spalony") : locked ? "Joker w grze" : "Joker";
   const value = finished
     ? (hit ? <b className="w">+{win}</b> : <b className="l">−{loss}</b>)
@@ -141,14 +145,15 @@ function JokerBar({ tip, match }) {
       ? <>Typ {PICK_LABELS[tip.pick]}. Trafisz: <b>+{win}</b>, pudło: <b className="l">−{loss} pkt</b>.</>
       : <>Typ {PICK_LABELS[tip.pick]}: <b>+{win}</b> albo <b className="l">−{loss} pkt</b>. Możesz go przenieść do {kickoffShort(match)}.</>;
   return (
-    <button className={`jk-mini ${finished && !hit ? "burn" : ""} ${open ? "open" : ""}`} onClick={() => setOpen(o => !o)} aria-expanded={open}>
+    <button className={`jk-mini ${finished && !hit ? "burn" : ""} ${open ? "open" : ""}`}
+      onClick={() => (movable ? onPick() : setOpen(o => !o))} aria-expanded={movable ? undefined : open}>
       <span className="row">
         <JokerCard size="sm" dim={finished && !hit} />
         <span className="t"><span className="k">{title}:</span> <span className="p" title="Twój typ">{PICK_LABELS[tip.pick]}</span> {label}</span>
         <span className="v">{value}</span>
-        <span className="ch" aria-hidden="true">{open ? "▴" : "▾"}</span>
+        {movable ? <span className="chg">Przenieś ›</span> : <span className="ch" aria-hidden="true">{open ? "▴" : "▾"}</span>}
       </span>
-      {open && <span className="s">{detail}</span>}
+      {open && !movable && <span className="s">{detail}</span>}
     </button>
   );
 }
@@ -310,7 +315,46 @@ export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [
   const showJokerBar = jokerMatch
     ? jokerMatch.league_id === activeLg?.id || upcoming.some(m => jokerWeekend(m) === jokerWk)
     : upcoming.some(m => jokerWeekend(m) === jokerWk && !isMatchLocked(m));
-  const jokerBar = showJokerBar ? <JokerBar tip={jokerTip} match={jokerMatch} /> : null;
+  // Tryb wyboru: mecze tej ligi z moim typem, jeszcze otwarte, z tego samego weekendu
+  const [picking, setPicking] = useState(false);
+  const pickable = useMemo(() => new Set(upcoming
+    .filter(m => myTip(m.id) && !isMatchLocked(m) && jokerWeekend(m) === jokerWk)
+    .map(m => m.id)), [upcoming, myTips, jokerWk]); // eslint-disable-line
+  useEffect(() => {
+    if (!picking) return;
+    const esc = e => { if (e.key === "Escape") setPicking(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [picking]);
+  const pick = (id, on) => { setPicking(false); onJoker(id, on); };
+  const jokerBar = showJokerBar
+    ? <JokerBar tip={jokerTip} match={jokerMatch} canPick={pickable.size > 0} onPick={() => setPicking(true)} />
+    : null;
+  const pickBanner = picking && (
+    <div className="jk-mode" role="status">
+      <JokerCard size="xs" />{jokerTip ? "Gdzie przenieść jokera?" : "Wybierz mecz dla jokera"}
+      <button onClick={() => setPicking(false)}>Anuluj</button>
+    </div>
+  );
+  // Karta meczu; w trybie wyboru podświetlona (można wybrać) albo przygaszona
+  const card = match => {
+    const mc = (
+      <MatchCard key={match.id} match={match} tip={myTip(match.id)} stats={tipStats[match.id]} tips={tips}
+        profiles={profiles} userId={userId} onTip={onTip} onLocked={onLocked} joker={jokerFor(match, myTips, byId)} />
+    );
+    if (!picking) return mc;
+    const ok = pickable.has(match.id);
+    const here = jokerTip?.match_id === match.id;
+    const t = myTip(match.id);
+    return (
+      <div key={match.id} className={`jk-pick ${ok ? "ok" : "no"}`}>
+        {mc}
+        {ok && <span className={`jk-pill ${here ? "here" : ""}`}>{here ? "Tu jest joker · zdejmij" : `Połóż tutaj · +${jokerWin(match, t.pick).toFixed(2)}`}</span>}
+        {ok && <button className="jk-hit" onClick={() => pick(match.id, !here)}
+          aria-label={here ? "Zdejmij jokera z tego meczu" : `Połóż jokera na ${match.home} – ${match.away}`} />}
+      </div>
+    );
+  };
 
   // Dziad poprzedniego miesiąca — przez pierwsze dni nowego miesiąca, we wszystkich ligach
   const today = warsawNowKey().slice(0, 10);
@@ -361,7 +405,8 @@ export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [
 
       {upcoming.length > 0 && <>
         {/* Joker nad numerem kolejki, pod nim nagłówek kolejki i mecze pogrupowane po dniach (godzina jest na karcie) */}
-        {jokerBar}
+        {/* W trybie wyboru pasek jokera zastępuje złoty pasek z „Anuluj” */}
+        {picking ? pickBanner : jokerBar}
         <div className="up-head">
           <b>{rounds.length <= 2 ? rounds.join(" i ") : "Nadchodzące"}</b>
           <span>
@@ -372,11 +417,7 @@ export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [
         {days.map(([day, ms]) => (
           <div key={day}>
             <div className="up-day">{dayLabel(day)}</div>
-            {ms.map(match => (
-              <MatchCard key={match.id} match={match} tip={myTip(match.id)} stats={tipStats[match.id]} tips={tips}
-                profiles={profiles} userId={userId} onTip={onTip} onLocked={onLocked}
-                joker={jokerFor(match, myTips, byId)} onJoker={onJoker} />
-            ))}
+            {ms.map(card)}
           </div>
         ))}
       </>}
