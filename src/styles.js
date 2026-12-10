@@ -572,11 +572,6 @@ button, input, select, textarea { font-family:inherit; }
 .res-jk.burn { color:var(--loss); }
 .tipok.jk-row.on { background:rgba(var(--gold-rgb),0.14); border-color:rgba(var(--gold-rgb),0.55); color:var(--gold-light); }
 .tipok.jk-row.on b { color:var(--gold); font-weight:800; }
-.jk-btn { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; padding:5px 10px 5px 8px; border-radius:var(--r-pill); cursor:pointer; font-family:inherit;
-  background:rgba(var(--gold-rgb),0.12); border:1px solid rgba(var(--gold-rgb),0.45); color:var(--gold); font-size:var(--fs-sm); font-weight:800; transition:all 0.15s; }
-.jk-btn:active { transform:scale(0.96); }
-.jk-btn.away { background:rgba(var(--ink-rgb),0.05); border-color:rgba(var(--ink-rgb),0.15); color:rgba(var(--ink-rgb),0.6); }
-.jk-btn.on { background:transparent; border-color:rgba(var(--gold-rgb),0.4); color:rgba(253,230,138,0.85); font-weight:700; }
 
 .jk-bar { position:relative; display:flex; align-items:center; gap:14px; margin:36px 0 44px; padding:12px 14px 12px 12px; border-radius:var(--r-lg);
   background:linear-gradient(100deg, rgba(var(--gold-rgb),0.13), rgba(var(--gold-rgb),0.03) 70%); border:1px solid rgba(var(--gold-rgb),0.3); }
@@ -589,6 +584,18 @@ button, input, select, textarea { font-family:inherit; }
 .jk-bar .s b { color:var(--gold); font-weight:700; }
 .jk-bar .tag { position:absolute; top:-10px; right:12px; flex-shrink:0; font-size:var(--fs-xs); font-weight:800; color:var(--on-gold); background:var(--gold); border-radius:var(--r-pill); padding:3px 9px; }
 .jk-bar.used { background:rgba(var(--ink-rgb),0.03); border-color:rgba(var(--ink-rgb),0.1); }
+/* Joker: przycisk „Wybierz mecz” i tryb wyboru meczu */
+.jk-cta { display:inline-flex; margin-top:8px; padding:6px 12px; border-radius:var(--r-pill); border:none; background:var(--gold); color:var(--on-gold); font-family:inherit; font-size:var(--fs-sm); font-weight:800; cursor:pointer; }
+.jk-cta:active { transform:scale(0.96); }
+.jk-mini .chg { flex-shrink:0; font-size:var(--fs-sm); font-weight:800; color:var(--gold); }
+.jk-mode { position:sticky; top:8px; z-index:20; display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0 0 12px; border-radius:var(--r-md); background:var(--gold); color:var(--on-gold); font-size:var(--fs-md); font-weight:800; box-shadow:0 8px 24px rgba(0,0,0,0.5); }
+.jk-mode button { margin-left:auto; padding:6px 12px; border-radius:var(--r-pill); border:none; background:rgba(0,0,0,0.2); color:var(--on-gold); font-family:inherit; font-size:var(--fs-sm); font-weight:800; cursor:pointer; }
+.jk-pick { position:relative; }
+.jk-pick.no { opacity:0.3; pointer-events:none; }
+.jk-pick.ok > :first-child { outline:2px dashed rgba(var(--gold-rgb),0.85); outline-offset:3px; border-radius:var(--r-lg); }
+.jk-hit { position:absolute; inset:0; z-index:5; background:none; border:none; cursor:pointer; }
+.jk-pill { position:absolute; top:-10px; right:12px; z-index:6; pointer-events:none; font-size:var(--fs-sm); font-weight:800; color:var(--on-gold); background:var(--gold); border-radius:var(--r-pill); padding:4px 10px; box-shadow:0 4px 14px rgba(0,0,0,0.5); }
+.jk-pill.here { background:var(--bg-raised); color:var(--gold); border:1px solid var(--gold); }
 /* Joker zagrany: pasek zwinięty do jednej linii, szczegóły po dotknięciu */
 .jk-mini { display:block; width:100%; margin:4px 0 14px; padding:8px 12px; border-radius:var(--r-md); text-align:left; cursor:pointer; font-family:inherit;
   background:rgba(var(--gold-rgb),0.07); border:1px solid rgba(var(--gold-rgb),0.28); color:var(--ink); }
