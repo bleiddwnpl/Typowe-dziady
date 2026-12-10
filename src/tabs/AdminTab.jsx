@@ -6,7 +6,7 @@ const EMPTY_MATCH = { league_id: "", home: "", away: "", match_date: "", match_t
 
 const smallBtn = (color, rgb) => ({
   padding: "5px 12px", background: `rgba(${rgb},0.1)`, border: `1px solid rgba(${rgb},0.25)`, color,
-  borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+  borderRadius: "var(--r-md)", fontSize: "var(--fs-sm)", fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
 });
 
 // Wysuwane okno od dołu ekranu
@@ -45,13 +45,13 @@ function OddsSyncPanel({ onSync }) {
   const [showAdded, setShowAdded] = useState(false);
   const fmt = r => new Date(r.ran_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const when = run && fmt(run);
-  const linkBtn = { background: "none", border: "none", color: "var(--accent-light)", fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0 };
+  const linkBtn = { background: "none", border: "none", color: "var(--accent-light)", fontSize: "var(--fs-sm)", fontWeight: 600, cursor: "pointer", padding: 0 };
   const miss = run?.unmatched || [];
 
   return (
     <div className="sync-card">
       <div className="sync-top">
-        <div style={{ minWidth: 0 }}>
+        <div className="min0">
           <div className="sync-title">⚡ Kursy automatyczne</div>
           <div className="sync-meta">
             {run ? <>Ostatnio: {when} ({run.trigger?.startsWith("admin") ? "ręcznie" : "automatycznie"}) · {run.updated} zmian, {run.matched} dopasowanych
@@ -67,12 +67,12 @@ function OddsSyncPanel({ onSync }) {
       </button>
       {(run?.added_list?.length > 0 || run?.import_issues?.length > 0) && (
         <div className="sync-miss">
-          {run.added_list?.length > 0 && <><b style={{ color: "var(--win)" }}>Dodano {run.added_list.length} meczów</b>{" "}</>}
+          {run.added_list?.length > 0 && <><b className="c-win">Dodano {run.added_list.length} meczów</b>{" "}</>}
           {run.import_issues?.length > 0 && <><b>{run.import_issues.length} nie dodano</b>{" "}</>}
           <button onClick={() => setShowAdded(v => !v)} style={linkBtn}>{showAdded ? "Ukryj" : "Pokaż"}</button>
-          {showAdded && <div style={{ marginTop: 6 }}>
+          {showAdded && <div className="mt6">
             {run.added_list?.map(m => <div key={m}>✓ {m}</div>)}
-            {run.import_issues?.map(m => <div key={m} style={{ color: "var(--warn)" }}>• {m}</div>)}
+            {run.import_issues?.map(m => <div className="c-warn" key={m}>• {m}</div>)}
           </div>}
         </div>
       )}
@@ -80,13 +80,13 @@ function OddsSyncPanel({ onSync }) {
         <div className="sync-miss">
           <b>{miss.length} {plural(miss.length, "mecz bez dopasowania", "mecze bez dopasowania", "meczów bez dopasowania")}</b> — mają kursy wpisane ręcznie.{" "}
           <button onClick={() => setShowMiss(v => !v)} style={linkBtn}>{showMiss ? "Ukryj" : "Pokaż"}</button>
-          {showMiss && <div style={{ marginTop: 6 }}>{miss.map(m => <div key={m}>• {m}</div>)}</div>}
+          {showMiss && <div className="mt6">{miss.map(m => <div key={m}>• {m}</div>)}</div>}
         </div>
       )}
 
       {/* WYNIKI */}
       <div className="sync-top sync-sep">
-        <div style={{ minWidth: 0 }}>
+        <div className="min0">
           <div className="sync-title">🏁 Wyniki automatyczne</div>
           <div className="sync-meta">
             {resRun ? <>Ostatnio: {fmt(resRun)} ({resRun.trigger?.startsWith("admin") ? "ręcznie" : "automatycznie"}) · wpisano {resRun.results_saved}
@@ -98,12 +98,12 @@ function OddsSyncPanel({ onSync }) {
       </div>
       {(resRun?.results_list?.length > 0 || resRun?.results_issues?.length > 0) && (
         <div className="sync-miss">
-          {resRun.results_list?.length > 0 && <><b style={{ color: "var(--win)" }}>Wpisano {resRun.results_list.length}</b>{" "}</>}
+          {resRun.results_list?.length > 0 && <><b className="c-win">Wpisano {resRun.results_list.length}</b>{" "}</>}
           {resRun.results_issues?.length > 0 && <><b>{resRun.results_issues.length} do wpisania ręcznie</b>{" "}</>}
           <button onClick={() => setShowRes(v => !v)} style={linkBtn}>{showRes ? "Ukryj" : "Pokaż"}</button>
-          {showRes && <div style={{ marginTop: 6 }}>
+          {showRes && <div className="mt6">
             {resRun.results_list?.map(m => <div key={m}>✓ {m}</div>)}
-            {resRun.results_issues?.map(m => <div key={m} style={{ color: "var(--warn)" }}>• {m}</div>)}
+            {resRun.results_issues?.map(m => <div className="c-warn" key={m}>• {m}</div>)}
           </div>}
         </div>
       )}
@@ -155,8 +155,8 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
       <div className="sh">Panel — {activeLg?.name}</div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
         <button className="mprim" style={{ flex: 1 }} onClick={() => setAddModal(true)}>+ Mecz</button>
-        <button onClick={() => setAddPollModal(true)}
-          style={{ flex: 1, padding: 14, background: "rgba(var(--poll-rgb),0.1)", border: "1px solid rgba(var(--poll-rgb),0.25)", borderRadius: 14, color: "var(--poll)", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+        <button className="adm-poll-btn" onClick={() => setAddPollModal(true)}
+>
           + Ankieta
         </button>
       </div>
@@ -167,14 +167,14 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
         <div className="rc" style={{ marginBottom: 16 }}>
           {leaguePolls.map((poll, i, arr) => (
             <div key={poll.id} style={{ padding: "12px 16px", borderBottom: i < arr.length - 1 ? "1px solid rgba(var(--ink-rgb),0.05)" : "none" }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", marginBottom: 4 }}>{poll.question}</div>
-              <div style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.4)", marginBottom: 8 }}>
+              <div className="adm-poll-q">{poll.question}</div>
+              <div className="adm-poll-meta">
                 {(n => `${n} ${plural(n, "głos", "głosy", "głosów")}`)(pollVotes.filter(v => v.poll_id === poll.id).length)} ·{" "}
                 <span style={{ color: poll.status === "active" ? "var(--win)" : "var(--warn)" }}>{poll.status === "active" ? "Aktywna" : "Zamknięta"}</span>
               </div>
               <div style={{ display: "flex", gap: 6 }}>
-                {poll.status === "active" && <button onClick={() => actions.closePoll(poll.id)} style={smallBtn("var(--warn)", "255,149,0")}>Zamknij</button>}
-                <button onClick={() => actions.deletePoll(poll.id)} style={smallBtn("var(--loss)", "255,59,48")}>Usuń</button>
+                {poll.status === "active" && <button onClick={() => actions.closePoll(poll.id)} style={smallBtn("var(--warn)", "var(--warn-rgb)")}>Zamknij</button>}
+                <button onClick={() => actions.deletePoll(poll.id)} style={smallBtn("var(--loss)", "var(--loss-rgb)")}>Usuń</button>
               </div>
             </div>
           ))}
@@ -184,14 +184,14 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
       {/* NADCHODZĄCE + kto nie wytypował */}
       {upcoming.length > 0 && <>
         <div className="sh">Nadchodzące</div>
-        <div className="rc" style={{ marginBottom: 10 }}>
+        <div className="rc mb10">
           {upcoming.map((m, i) => {
             const tipped = new Set(tipStats[m.id]?.tipped || []);
             const notTipped = profiles.filter(p => !tipped.has(p.id));
             return (
               <div key={m.id} style={{ borderBottom: i < upcoming.length - 1 ? "1px solid rgba(var(--ink-rgb),0.05)" : "none" }}>
-                <div className="ar" style={{ borderBottom: "none" }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="ar bb0">
+                  <div className="grow">
                     <div className="an">{m.special && "🔥 "}{m.home} vs {m.away}</div>
                     <div className="at">{formatDate(m.match_date)} · {m.match_time?.slice(0, 5)} · {m.round}{m.special ? " · mecz specjalny" : ""}</div>
                   </div>
@@ -200,17 +200,17 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
                     <button className="ares-btn" onClick={() => openResult(m)}>Wynik</button>
                   </div>
                 </div>
-                <div style={{ padding: "0 16px 12px" }}>
+                <div className="adm-pad">
                   {notTipped.length === 0 ? (
-                    <div style={{ fontSize: 11, color: "var(--win)", fontWeight: 600 }}>✓ Wszyscy wytypowali</div>
+                    <div className="adm-ok">✓ Wszyscy wytypowali</div>
                   ) : (
                     <>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(var(--ink-rgb),0.3)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 5 }}>
+                      <div className="cap mb5">
                         Brak typu ({notTipped.length}):
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                         {notTipped.map(p => (
-                          <span key={p.id} style={{ fontSize: 11, fontWeight: 600, color: "var(--warn)", background: "rgba(var(--warn-rgb),0.08)", border: "1px solid rgba(var(--warn-rgb),0.2)", padding: "2px 9px", borderRadius: 20 }}>
+                          <span className="chip-warn" key={p.id}>
                             {p.name}
                           </span>
                         ))}
@@ -230,9 +230,9 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
         <div className="rc">
           {finished.map((m, i) => (
             <div key={m.id} className="ar" style={{ borderBottom: i < finished.length - 1 ? "1px solid rgba(var(--ink-rgb),0.05)" : "none" }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="grow">
                 <div className="an">{m.special && "🔥 "}{m.home} vs {m.away}</div>
-                <div className="at" style={{ color: "var(--accent-light)" }}>Wynik: {m.score_home != null ? `${m.score_home}:${m.score_away} (${PICK_LABELS[m.result]})` : PICK_LABELS[m.result]}</div>
+                <div className="at c-accent">Wynik: {m.score_home != null ? `${m.score_home}:${m.score_away} (${PICK_LABELS[m.result]})` : PICK_LABELS[m.result]}</div>
               </div>
               <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                 <button className="aedt" onClick={() => openEdit(m)}>Edytuj</button>
@@ -259,8 +259,8 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
             <div style={{ display: "flex", gap: 10 }}>
               {["home", "draw", "away"].map(pick => (
                 <button key={pick} className="rbtn" onClick={() => handleSaveResult(pick)}>
-                  <div style={{ fontSize: 22, fontWeight: 700 }}>{PICK_LABELS[pick]}</div>
-                  <div style={{ fontSize: 11, marginTop: 4, color: "rgba(var(--ink-rgb),0.4)" }}>{PICK_NAMES[pick]}</div>
+                  <div className="adm-pick">{PICK_LABELS[pick]}</div>
+                  <div className="adm-pick-n">{PICK_NAMES[pick]}</div>
                 </button>
               ))}
             </div>
@@ -312,20 +312,20 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
       {addPollModal && (
         <Sheet title="🗳️ Dodaj ankietę" subtitle="Zbierz opinie od uczestników" onClose={() => setAddPollModal(false)}>
           <input className="mi" placeholder="Pytanie (np. Który trener odejdzie pierwszy?)" value={newPollQ} onChange={e => setNewPollQ(e.target.value)} />
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(var(--ink-rgb),0.4)", letterSpacing: 1, textTransform: "uppercase", margin: "4px 0 8px" }}>Odpowiedzi</div>
+          <div className="cap adm-cap">Odpowiedzi</div>
           {newPollOpts.map((opt, i) => (
             <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8 }}>
               <input className="mi" style={{ marginBottom: 0, flex: 1 }} placeholder={`Odpowiedź ${i + 1}`} value={opt}
                 onChange={e => { const o = [...newPollOpts]; o[i] = e.target.value; setNewPollOpts(o); }} />
               {newPollOpts.length > 2 && (
-                <button onClick={() => setNewPollOpts(prev => prev.filter((_, j) => j !== i))}
-                  style={{ padding: "0 14px", background: "rgba(var(--loss-rgb),0.08)", border: "1px solid rgba(var(--loss-rgb),0.2)", color: "var(--loss)", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: 18, flexShrink: 0 }}>✕</button>
+                <button className="adm-del" onClick={() => setNewPollOpts(prev => prev.filter((_, j) => j !== i))}
+>✕</button>
               )}
             </div>
           ))}
           {newPollOpts.length < 6 && (
-            <button onClick={() => setNewPollOpts(prev => [...prev, ""])}
-              style={{ width: "100%", padding: 10, background: "rgba(var(--poll-rgb),0.06)", border: "1px dashed rgba(var(--poll-rgb),0.25)", borderRadius: 12, color: "var(--poll)", fontFamily: "inherit", fontSize: 13, fontWeight: 600, cursor: "pointer", marginBottom: 16 }}>
+            <button className="adm-add-opt" onClick={() => setNewPollOpts(prev => [...prev, ""])}
+>
               + Dodaj odpowiedź
             </button>
           )}
