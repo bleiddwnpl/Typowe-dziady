@@ -62,8 +62,8 @@ export default function StatsTab({ profiles, tips, matches, leagues, userId }) {
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <ClubAvatar favoriteTeam={meProfile?.favorite_team} name={meProfile?.name || ""} size={34} />
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>{meProfile?.name}</div>
-                <div style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.45)" }}>{me.settled} {plural(me.settled, "rozstrzygnięty typ", "rozstrzygnięte typy", "rozstrzygniętych typów")}</div>
+                <div className="st-me-name">{meProfile?.name}</div>
+                <div className="st-me-sub">{me.settled} {plural(me.settled, "rozstrzygnięty typ", "rozstrzygnięte typy", "rozstrzygniętych typów")}</div>
               </div>
             </div>
             <div className="st-big">
@@ -74,33 +74,33 @@ export default function StatsTab({ profiles, tips, matches, leagues, userId }) {
           </div>
 
           <div className="st-card">
-            <div className="sh" style={{ marginBottom: 10 }}>Faworyci czy niespodzianki?</div>
+            <div className="sh mb10">Faworyci czy niespodzianki?</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <SplitBar icon="🛡️" label="Na faworyta" correct={me.favCorrect} total={me.favTotal} value={me.favPct} color="var(--win)" />
               <SplitBar icon="💥" label="Na niespodziankę" correct={me.upsCorrect} total={me.upsTotal} value={me.upsPct} color="var(--warn)" />
             </div>
-            <div style={{ fontSize: 12, color: "rgba(var(--ink-rgb),0.6)", marginTop: 10 }}>{verdict(me)}</div>
+            <div className="st-verdict">{verdict(me)}</div>
           </div>
 
           <div className="st-grid">
             <div className="st-tile"><div className="t">🔥 Najdłuższa seria</div><div className="v">{me.longestStreak}</div><div className="d">{plural(me.longestStreak, "trafienie", "trafienia", "trafień")} z rzędu</div></div>
             <div className="st-tile"><div className="t">▶️ Obecna seria</div><div className="v">{me.currentStreak}</div><div className="d">{plural(me.currentStreak, "trafienie", "trafienia", "trafień")} z rzędu</div></div>
             <div className="st-tile"><div className="t">🎯 Najwyższy kurs</div><div className="v">{me.bestOdds ? me.bestOdds.odds.toFixed(2) : "—"}</div><div className="d">{me.bestOdds?.detail || "brak trafień"}</div></div>
-            <div className="st-tile"><div className="t">📈 Średni trafiony kurs</div><div className="v">{me.avgOdds ? me.avgOdds.toFixed(2) : "—"}</div><div className="d">im wyżej, tym odważniej</div></div>
+            <div className="st-tile"><div className="t">📈 Śr. trafiony kurs</div><div className="v">{me.avgOdds ? me.avgOdds.toFixed(2) : "—"}</div><div className="d">im wyżej, tym odważniej</div></div>
           </div>
         </>
       )}
 
       {records.length > 0 && <>
-        <div className="sh" style={{ marginTop: 16 }}>Rekordy grupy</div>
+        <div className="sh mt16">Rekordy grupy</div>
         <div className="st-card">
           {records.map(r => (
             <div key={r.label} className="st-rec">
               <ClubAvatar favoriteTeam={r.people[0].favorite_team} name={r.people[0].name} size={28} />
-              <div style={{ minWidth: 0 }}>
+              <div className="min0">
                 <div className="n">
                   {r.people.map(p => p.name).join(", ")}
-                  {r.people.some(p => p.id === userId) && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}
+                  {r.people.some(p => p.id === userId) && <span className="lbme ml6">TY</span>}
                 </div>
                 <div className="w">{r.label}{r.hint ? ` · ${r.hint}` : ""}</div>
               </div>
