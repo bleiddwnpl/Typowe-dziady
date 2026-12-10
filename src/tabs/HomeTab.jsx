@@ -24,7 +24,7 @@ function LinkCard({ url, x }) {
   return (
     <a className="hm-link" href={url} target="_blank" rel="noopener noreferrer">
       <span className={`ic ${x ? "" : "web"}`}>{x ? "𝕏" : "🔗"}</span>
-      <div style={{ minWidth: 0 }}><div className="tt">{x ? `@${m?.[1] || "X"}` : k?.host || url}</div><div className="dd">{x ? "Wpis na X · otwórz" : "Strona · otwórz"}</div></div>
+      <div className="min0"><div className="tt">{x ? `@${m?.[1] || "X"}` : k?.host || url}</div><div className="dd">{x ? "Wpis na X · otwórz" : "Strona · otwórz"}</div></div>
       <span className="go">›</span>
     </a>
   );
@@ -54,7 +54,7 @@ function XCard({ e, url }) {
     <div className="hm-xp">
       <div className="xh">
         {avatar ? <img className="xa" src={avatar} alt="" /> : <span className="xa">{(e.name || "X").slice(0, 1)}</span>}
-        <div style={{ minWidth: 0 }}>
+        <div className="min0">
           <div className="nm">{e.name}{e.verified && <span className="vf" aria-label="Zweryfikowane">✓</span>}</div>
           <div className="hd">@{e.handle}{e.date && <> · {postTimeLabel(e.date)}</>}</div>
         </div>
@@ -128,7 +128,7 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
             return (
               <div key={c.id} className="hm-cm">
                 <ClubAvatar favoriteTeam={p?.favorite_team} name={p?.name || "Gracz"} size={26} />
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="grow">
                   <div className="bb"><div className="nm">{p?.name || "Gracz"}<span>{postTimeLabel(c.created_at)}</span></div><div className="tx">{c.body}</div></div>
                   {canDel && (ask === c.id
                     ? <span className="rmq">Usunąć komentarz? <button onClick={() => { onRemove(c.id); setAsk(null); }}>Tak</button><button className="n" onClick={() => setAsk(null)}>Nie</button></span>
@@ -304,7 +304,7 @@ function Board({ user, profile, profiles, notify }) {
       <FeedCard key={p.id} pinned={p.pinned}
         head={<>
           <ClubAvatar favoriteTeam={a?.favorite_team} name={a?.name || "Gracz"} size={32} />
-          <div style={{ minWidth: 0 }}>
+          <div className="min0">
             <div className="who">{a?.name || "Gracz"}{a?.is_admin && <span className="badge">ADMIN</span>}</div>
             <div className="when">{postTimeLabel(p.created_at)}</div>
           </div>
