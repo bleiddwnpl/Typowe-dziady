@@ -193,7 +193,7 @@ function MonthDziad({ dziad, userId, onHide }) {
       </div>
       <div className="dz-win">
         <div className="dz-big" aria-hidden="true">👴</div>
-        <div style={{ minWidth: 0 }}>
+        <div className="min0">
           <div className="dz-name">
             {dziad.dziady.map(r => r.profile.name).join(", ")}
             {dziad.dziady.some(r => r.profile.id === userId) && <span className="lbme" style={{ marginLeft: 8 }}>TY</span>}
@@ -209,11 +209,11 @@ function MonthDziad({ dziad, userId, onHide }) {
         {dziad.above.map(r => (
           <div key={r.profile.id} className="rs-row">
             <ClubAvatar favoriteTeam={r.profile.favorite_team} name={r.profile.name} size={28} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
+            <div className="grow">
+              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme ml6">TY</span>}</div>
               <div className="rs-det">{r.correct} z {r.tips} trafionych</div>
             </div>
-            <div className="rs-val" style={{ color: "var(--ink)" }}>{val(r)}</div>
+            <div className="rs-val c-ink">{val(r)}</div>
           </div>
         ))}
       </>}
@@ -248,8 +248,8 @@ function RoundSummary({ summary, userId, onHide }) {
         <div key={x.profile.id} className="rs-row">
           <div className="rs-pos">{x.pos === 1 ? "⭐" : x.pos}</div>
           <ClubAvatar favoriteTeam={x.profile.favorite_team} name={x.profile.name} size={30} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-name">{x.profile.name}{x.profile.id === userId && <span className="lbme" style={{ marginLeft: 6 }}>TY</span>}</div>
+          <div className="grow">
+            <div className="rs-name">{x.profile.name}{x.profile.id === userId && <span className="lbme ml6">TY</span>}</div>
             <div className="rs-det">{x.correct} z {matchCount} trafionych</div>
           </div>
           <div className="rs-val" style={{ color: x.pos === 1 ? "var(--gold)" : "var(--ink)" }}>{x.pts.toFixed(2)}</div>
@@ -258,25 +258,25 @@ function RoundSummary({ summary, userId, onHide }) {
 
       {summary.best && (
         <div className="rs-hl">
-          <div className="rs-ic" style={{ background: "rgba(var(--win-rgb),0.15)" }}>🎯</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-det" style={{ marginTop: 0, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, fontSize: 10 }}>Najwyższy trafiony kurs</div>
+          <div className="rs-ic win">🎯</div>
+          <div className="grow">
+            <div className="rs-det rs-cap">Najwyższy trafiony kurs</div>
             <div className="rs-name">{summary.best.names.join(", ")}</div>
             <div className="rs-det">{summary.best.detail}</div>
           </div>
-          <div className="rs-val" style={{ color: "var(--win)" }}>{summary.best.odds.toFixed(2)}</div>
+          <div className="rs-val c-win">{summary.best.odds.toFixed(2)}</div>
         </div>
       )}
 
       {summary.flop && (
         <div className="rs-hl">
-          <div className="rs-ic" style={{ background: "rgba(var(--loss-rgb),0.15)" }}>🙈</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rs-det" style={{ marginTop: 0, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, fontSize: 10 }}>Wpadka kolejki</div>
+          <div className="rs-ic loss">🙈</div>
+          <div className="grow">
+            <div className="rs-det rs-cap">Wpadka kolejki</div>
             <div className="rs-name">{summary.flop.profile.name}</div>
             <div className="rs-det">{summary.flop.correct} z {matchCount} trafionych</div>
           </div>
-          <div className="rs-val" style={{ color: "var(--loss)" }}>{summary.flop.pts.toFixed(2)}</div>
+          <div className="rs-val c-loss">{summary.flop.pts.toFixed(2)}</div>
         </div>
       )}
     </div>
