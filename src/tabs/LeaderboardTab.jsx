@@ -40,13 +40,13 @@ function CompareSheet({ other, me, finished, tips, scopeText, onClose }) {
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <ClubAvatar favoriteTeam={other.favorite_team} name={other.name} size={38} />
               <div>
-                <div className="mtt" style={{ marginBottom: 0 }}>Twoje statystyki</div>
-                <div className="mst" style={{ marginBottom: 0 }}>{a.settled} {plural(a.settled, "rozstrzygnięty typ", "rozstrzygnięte typy", "rozstrzygniętych typów")} {scopeText}</div>
+                <div className="mtt mb0">Twoje statystyki</div>
+                <div className="mst mb0">{a.settled} {plural(a.settled, "rozstrzygnięty typ", "rozstrzygnięte typy", "rozstrzygniętych typów")} {scopeText}</div>
               </div>
             </div>
             {rows.map(r => (
               <div key={r.label} className="cmp" style={{ gridTemplateColumns: "1fr 70px" }}>
-                <div className="m" style={{ textAlign: "left", fontSize: 13 }}>{r.label}</div>
+                <div className="m cmp-lbl">{r.label}</div>
                 <div className="v">{r.va}</div>
               </div>
             ))}
@@ -55,7 +55,7 @@ function CompareSheet({ other, me, finished, tips, scopeText, onClose }) {
           <>
             <div className="cmp-head">
               <div className="cmp-p"><ClubAvatar favoriteTeam={other.favorite_team} name={other.name} size={38} /><span>{other.name}</span></div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: "rgba(var(--ink-rgb),0.35)" }}>VS</div>
+              <div className="cmp-vs">VS</div>
               <div className="cmp-p"><ClubAvatar favoriteTeam={me?.favorite_team} name={me?.name || ""} size={38} /><span>Ty</span></div>
             </div>
             {rows.map(r => (
@@ -66,7 +66,7 @@ function CompareSheet({ other, me, finished, tips, scopeText, onClose }) {
               </div>
             ))}
             {compared > 0 && (
-              <div style={{ textAlign: "center", fontSize: 13, color: "rgba(var(--ink-rgb),0.65)", marginTop: 12 }}>
+              <div className="cmp-verdict">
                 {myWins > compared / 2 ? `Wygrywasz w ${myWins} z ${compared} kategorii 💪`
                   : myWins === compared / 2 ? `Remis: po ${myWins} kategorie dla każdego 🤝`
                   : `${other.name} wygrywa w ${compared - myWins} z ${compared} kategorii`}
@@ -74,7 +74,7 @@ function CompareSheet({ other, me, finished, tips, scopeText, onClose }) {
             )}
           </>
         )}
-        <button className="msec" style={{ marginTop: 16 }} onClick={onClose}>Zamknij</button>
+        <button className="msec mt16" onClick={onClose}>Zamknij</button>
       </div>
     </div>
   );
@@ -105,7 +105,7 @@ export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, ac
       <div className="sh">{all ? "Klasyfikacja ogólna" : `Klasyfikacja — ${activeLg?.name || ""}`}</div>
       {lb.length === 0 && <div className="empty"><div className="ei">🏆</div><div className="et">Brak uczestników</div></div>}
       {lb.length > 0 && (
-        <div style={{ fontSize: 11, color: "rgba(var(--ink-rgb),0.5)", margin: "-4px 2px 8px" }}>
+        <div className="lb-note">
           {all ? "Suma punktów ze wszystkich lig — o to gramy o główne nagrody · " : ""}
           {rankChanges ? `Zmiany pozycji ${rankChanges.label} · ` : ""}Dotknij gracza, żeby porównać się z nim
         </div>
@@ -121,7 +121,7 @@ export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, ac
               {rankChanges && <Delta d={rankChanges.changes[u.id]} />}
             </div>
             <ClubAvatar favoriteTeam={u.favorite_team} name={u.name} size={32} />
-            <div style={{ minWidth: 0 }}>
+            <div className="min0">
               <div className="tb-nm">
                 {u.name}
                 {u.id === userId && <span className="ty">Ty</span>}
