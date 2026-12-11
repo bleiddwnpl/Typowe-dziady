@@ -43,6 +43,7 @@ const shortCount = n => (n == null ? null : n >= 1e6 ? `${(n / 1e6).toFixed(1).r
 function XCard({ e, url }) {
   const [more, setMore] = useState(false);
   const [play, setPlay] = useState(false);
+  const [failed, setFailed] = useState(false);
   const photos = (e.photos || []).map(p => ({ ...p, url: safeMedia(p.url) })).filter(p => p.url).slice(0, 4);
   const poster = safeMedia(e.video?.poster), mp4 = safeMedia(e.video?.mp4);
   const avatar = safeMedia(e.avatar);
@@ -67,12 +68,15 @@ function XCard({ e, url }) {
       )}
       {(poster || mp4) && (
         <div className="xm n1">
-          {play && mp4
-            ? <video className="xvid" src={mp4} poster={poster || undefined} controls autoPlay playsInline />
+          {play && mp4 && !failed
+            ? <video className="xvid" src={mp4} poster={poster || undefined} controls autoPlay playsInline onError={() => { setFailed(true); setPlay(false); }} />
             : (
+              // Gdy X nie poda pliku filmu albo nie pozwoli go odtworzyć tutaj — film otwiera się na X
               <button className="xv" style={poster ? { backgroundImage: `url("${poster}")` } : undefined}
-                onClick={() => (mp4 ? setPlay(true) : window.open(href, "_blank", "noopener"))} aria-label="Odtwórz film">
+                onClick={() => (mp4 && !failed ? setPlay(true) : window.open(href, "_blank", "noopener"))}
+                aria-label={mp4 && !failed ? "Odtwórz film" : "Otwórz film na X"}>
                 <span className="play" />{dur && <span className="dur">{dur}</span>}
+                {failed && <span className="err">Film otworzy się na X</span>}
               </button>
             )}
         </div>
