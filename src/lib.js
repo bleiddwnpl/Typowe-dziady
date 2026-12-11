@@ -799,3 +799,30 @@ export const postTimeLabel = (iso, now = Date.now()) => {
   if (mins < 60) return `${Math.floor(mins)} min temu`;
   return feedTimeLabel(warsawKeyOf(iso));
 };
+
+// Adresy stron w zwykłym tekście (wpisy, komentarze, czat): z https:// albo zaczynające się od www.
+const URL_IN_TEXT = /(?:https?:\/\/|www\.)[^\s<>"]+/gi;
+const URL_TRAIL = /[.,;:!?)\]}'"”’»]+$/;
+export function splitLinks(text) {
+  const src = String(text || ""), out = [];
+  let last = 0, m;
+  URL_IN_TEXT.lastIndex = 0;
+  while ((m = URL_IN_TEXT.exec(src))) {
+    let url = m[0];
+    const tail = (url.match(URL_TRAIL) || [""])[0];
+    if (tail) url = url.slice(0, -tail.length);
+    if (m.index > last) out.push(src.slice(last, m.index));
+    out.push({ url, href: /^www\./i.test(url) ? `https://${url}` : url });
+    last = m.index + url.length;
+  }
+  if (last < src.length) out.push(src.slice(last));
+  return out;
+}
+export const firstLink = text => splitLinks(text).find(p => typeof p === "object")?.href || null;
+// Link wpisany bez https:// (www.strona.pl, strona.pl/coś) → z https://
+export const normalizeLink = url => {
+  const u = String(url || "").trim();
+  if (!u || /^https?:\/\//i.test(u)) return u;
+  if (/^www\./i.test(u) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)) return `https://${u}`;
+  return u;
+};
