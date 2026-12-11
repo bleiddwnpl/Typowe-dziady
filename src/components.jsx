@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss, supabase, MIN_PASSWORD, passwordErrorText } from "./lib";
+import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss, supabase, MIN_PASSWORD, passwordErrorText , splitLinks } from "./lib";
 
 // Wspólne elementy interfejsu używane przez kilka zakładek
 
@@ -701,4 +701,11 @@ export function PasswordEditor({ email }) {
       </form>
     </>
   );
+}
+
+// Tekst z klikalnymi adresami stron (otwierają się w nowej karcie)
+const shortUrl = u => { const t = u.replace(/^https?:\/\/(www\.)?/i, ""); return t.length > 42 ? `${t.slice(0, 40)}…` : t; };
+export function Linkify({ text }) {
+  return splitLinks(text).map((p, i) => (typeof p === "string" ? p
+    : <a key={i} className="lnk-in" href={p.href} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>{shortUrl(p.url)}</a>));
 }
