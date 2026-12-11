@@ -861,4 +861,7 @@ button, input, select, textarea { font-family:inherit; }
 .st-me-name { font-size:var(--fs-base); font-weight:700; color:var(--ink); }
 .st-me-sub { font-size:var(--fs-xs); color:rgba(var(--ink-rgb),0.45); }
 .st-verdict { font-size:var(--fs-sm); color:rgba(var(--ink-rgb),0.6); margin-top:10px; }
+/* Adresy stron w tekście wpisów, komentarzy i czatu */
+.lnk-in { color:var(--accent-light); text-decoration:underline; text-underline-offset:2px; word-break:break-all; }
+.cb.mine .lnk-in { color:var(--ink); }
 `;
