@@ -95,8 +95,18 @@ function XCard({ e, url }) {
 
 // Link wpisu: z pola „Link” albo — gdy go nie ma — pierwszy adres z tekstu
 const postLink = post => post.link || firstLink(post.body);
-// Tekst wpisu to sam adres, który i tak pokazuje się jako karta — nie powtarzamy go
-const bodyIsOnlyLink = post => !post.link && splitLinks((post.body || "").trim()).length === 1 && !!firstLink(post.body);
+// Tekst wpisu bez adresu, który i tak pokazuje się niżej jako karta —
+// tylko gdy adres stoi na początku albo na końcu tekstu (w środku zdania zostaje jako link)
+function bodyText(post) {
+  const body = post.body || "", link = postLink(post);
+  if (!link) return body.trim();
+  const norm = u => u.replace(/\/+$/, "").toLowerCase();
+  const parts = splitLinks(body);
+  const i = parts.findIndex(x => typeof x === "object" && norm(x.href) === norm(link));
+  const blank = xs => xs.every(x => typeof x === "string" && !x.trim());
+  if (i < 0 || !(blank(parts.slice(i + 1)) || blank(parts.slice(0, i)))) return body.trim();
+  return parts.map((x, j) => (j === i ? "" : typeof x === "string" ? x : x.url)).join("").trim();
+}
 
 function Attachment({ post }) {
   const link = postLink(post);
@@ -109,35 +119,37 @@ function Attachment({ post }) {
 }
 
 // ── KOMENTARZE ────────────────────────────────────────────────────────────────
+// Komentarze: osobny, ciemniejszy panel na dole karty wpisu, z polem do pisania zawsze pod ręką
 function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
   const [open, setOpen] = useState(false);
   const [txt, setTxt] = useState("");
   const [ask, setAsk] = useState(null);
   const [busy, setBusy] = useState(false);
   const shown = open ? list : list.slice(-2);
+  const me = byId.get(userId);
   const send = async () => {
     if (!txt.trim() || busy) return;
     setBusy(true);
-    if (await onAdd(txt)) { setTxt(""); setOpen(true); }
+    if (await onAdd(txt)) setTxt("");
     setBusy(false);
   };
   const n = list.length;
   return (
-    <>
-      <div className="hm-foot">
-        <button className="cbtn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-          💬 {n ? `${n} ${plural(n, "komentarz", "komentarze", "komentarzy")}` : "Skomentuj"}
-        </button>
-      </div>
+    <div className="hm-cpanel">
+      {n > 0 && (
+        <div className="hm-chead">
+          <span className="cap">💬 Komentarze · {n}</span>
+          {n > 2 && <button className="hm-allc" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Zwiń" : `Pokaż wszystkie (${n})`}</button>}
+        </div>
+      )}
       {n > 0 && (
         <div className="hm-cms">
-          {!open && n > 2 && <button className="hm-allc" onClick={() => setOpen(true)}>Pokaż wcześniejsze ({n - 2})</button>}
           {shown.map(c => {
             const p = byId.get(c.user_id);
             const canDel = c.user_id === userId || isAdmin;
             return (
               <div key={c.id} className="hm-cm">
-                <ClubAvatar favoriteTeam={p?.favorite_team} name={p?.name || "Gracz"} size={26} />
+                <ClubAvatar favoriteTeam={p?.favorite_team} name={p?.name || "Gracz"} size={28} />
                 <div className="grow">
                   <div className="bb"><div className="nm">{p?.name || "Gracz"}<span>{postTimeLabel(c.created_at)}</span></div><div className="tx"><Linkify text={c.body} /></div></div>
                   {canDel && (ask === c.id
@@ -149,21 +161,20 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
           })}
         </div>
       )}
-      {open && (
-        <div className="hm-cform">
-          <input className="cin" value={txt} maxLength={COMMENT_MAX} onChange={e => setTxt(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter") send(); }} placeholder="Napisz komentarz…" aria-label="Komentarz" />
-          <button className="csend" disabled={!txt.trim() || busy} onClick={send} aria-label="Wyślij komentarz">➤</button>
-        </div>
-      )}
-    </>
+      <div className="hm-cform">
+        <ClubAvatar favoriteTeam={me?.favorite_team} name={me?.name || ""} size={28} />
+        <input className="cin" value={txt} maxLength={COMMENT_MAX} onChange={e => setTxt(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter") send(); }} placeholder={n ? "Odpisz…" : "Skomentuj jako pierwszy…"} aria-label="Komentarz" />
+        {txt.trim() && <button className="csend" disabled={busy} onClick={send} aria-label="Wyślij komentarz">➤</button>}
+      </div>
+    </div>
   );
 }
 
 // ── KARTA NA TABLICY (wpis gracza albo ogłoszenie automatyczne) ───────────────
-function FeedCard({ head, pinned, menu, children, comments }) {
+function FeedCard({ head, pinned, share, menu, children, comments }) {
   return (
-    <div className={`hm-post ${pinned ? "pin" : ""}`}>
+    <div className={`hm-post ${pinned ? "pin" : ""} ${share ? "share" : ""}`}>
       <div className="hm-ph">{head}{pinned && <span className="pin">📌 Przypięte</span>}{menu}</div>
       {children}
       {comments}
@@ -315,19 +326,28 @@ function Board({ user, profile, profiles, notify }) {
   const render = p => {
     const a = byId.get(p.user_id);
     const canMenu = p.user_id === user.id || isAdmin;
+    const name = a?.name || "Gracz";
+    const text = bodyText(p);
+    // Wpis z X: autorem treści jest konto z X, a gracz tylko udostępnia — mała linijka zamiast dużego nagłówka
+    const share = linkKind(postLink(p))?.kind === "x";
     return (
-      <FeedCard key={p.id} pinned={p.pinned}
-        head={<>
-          <ClubAvatar favoriteTeam={a?.favorite_team} name={a?.name || "Gracz"} size={32} />
+      <FeedCard key={p.id} pinned={p.pinned} share={share}
+        head={share ? <>
+          <ClubAvatar favoriteTeam={a?.favorite_team} name={name} size={24} />
+          <div className="hm-share"><b>{name}</b>{a?.is_admin && <span className="badge">ADMIN</span>} udostępnia · {postTimeLabel(p.created_at)}</div>
+        </> : <>
+          <ClubAvatar favoriteTeam={a?.favorite_team} name={name} size={40} />
           <div className="min0">
-            <div className="who">{a?.name || "Gracz"}{a?.is_admin && <span className="badge">ADMIN</span>}</div>
-            <div className="when">{postTimeLabel(p.created_at)}</div>
+            <div className="who">{name}{a?.is_admin && <span className="badge">ADMIN</span>}</div>
+            <div className="when">{a?.favorite_team && <>{a.favorite_team} · </>}{postTimeLabel(p.created_at)}</div>
           </div>
         </>}
         menu={canMenu && <PostMenu post={p} isAdmin={isAdmin} onPin={() => board.togglePin(p)} onDelete={() => board.deletePost(p.id)} />}
         comments={<Comments list={threads.get(p.id) || []} byId={byId} userId={user.id} isAdmin={isAdmin}
           onAdd={body => board.addComment({ post_id: p.id }, body)} onRemove={board.deleteComment} />}>
-        {p.body && !bodyIsOnlyLink(p) && <div className="hm-txt"><Linkify text={p.body} /></div>}
+        {text && (share
+          ? <div className="hm-say"><Linkify text={text} /></div>
+          : <div className="hm-txt"><Linkify text={text} /></div>)}
         <Attachment post={p} />
       </FeedCard>
     );
