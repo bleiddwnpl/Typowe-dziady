@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { supabase } from "../lib";
-import { ClubAvatar } from "../components";
+import { ClubAvatar, Linkify } from "../components";
 
 const PAGE = 100;       // ile wiadomości wczytywać naraz
 const POLL_MS = 10000; // zapasowe sprawdzanie nowych wiadomości, gdy połączenie na żywo zawiedzie
@@ -153,7 +153,7 @@ export default function ChatTab({ user, profile, profiles }) {
                   <div className={`crow ${isMe ? "me" : ""}`}>
                     {!isMe && first && <ClubAvatar favoriteTeam={sp?.favorite_team} name={sp?.name || msg.user_name} size={28} />}
                     {!isMe && !first && <div style={{ width: 28, flexShrink: 0 }} />}
-                    <div className={`cb ${isMe ? "mine" : "theirs"} ${first ? "head" : ""}`}>{msg.content}</div>
+                    <div className={`cb ${isMe ? "mine" : "theirs"} ${first ? "head" : ""}`}><Linkify text={msg.content} /></div>
                   </div>
                 </div>
               );
