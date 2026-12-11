@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { plural, POST_MAX, COMMENT_MAX, linkKind, X_STATUS_RE, safeMedia, postTimeLabel } from "../lib";
-import { ClubAvatar } from "../components";
+import { plural, POST_MAX, COMMENT_MAX, linkKind, X_STATUS_RE, safeMedia, postTimeLabel, splitLinks, firstLink, normalizeLink } from "../lib";
+import { ClubAvatar, Linkify } from "../components";
 import { useBoard } from "../useBoard";
 
 const FEED_PAGE = 15;
@@ -89,12 +89,18 @@ function XCard({ e, url }) {
   );
 }
 
+// Link wpisu: z pola „Link” albo — gdy go nie ma — pierwszy adres z tekstu
+const postLink = post => post.link || firstLink(post.body);
+// Tekst wpisu to sam adres, który i tak pokazuje się jako karta — nie powtarzamy go
+const bodyIsOnlyLink = post => !post.link && splitLinks((post.body || "").trim()).length === 1 && !!firstLink(post.body);
+
 function Attachment({ post }) {
-  if (!post.link) return null;
-  const k = linkKind(post.link);
+  const link = postLink(post);
+  if (!link) return null;
+  const k = linkKind(link);
   if (k?.kind === "youtube") return <YouTubeCard id={k.id} />;
-  if (k?.kind === "x") return post.embed ? <XCard e={post.embed} url={post.link} /> : <LinkCard url={post.link} x />;
-  if (k?.kind === "web") return <LinkCard url={post.link} />;
+  if (k?.kind === "x") return post.embed ? <XCard e={post.embed} url={link} /> : <LinkCard url={link} x />;
+  if (k?.kind === "web") return <LinkCard url={link} />;
   return null;
 }
 
@@ -129,7 +135,7 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
               <div key={c.id} className="hm-cm">
                 <ClubAvatar favoriteTeam={p?.favorite_team} name={p?.name || "Gracz"} size={26} />
                 <div className="grow">
-                  <div className="bb"><div className="nm">{p?.name || "Gracz"}<span>{postTimeLabel(c.created_at)}</span></div><div className="tx">{c.body}</div></div>
+                  <div className="bb"><div className="nm">{p?.name || "Gracz"}<span>{postTimeLabel(c.created_at)}</span></div><div className="tx"><Linkify text={c.body} /></div></div>
                   {canDel && (ask === c.id
                     ? <span className="rmq">Usunąć komentarz? <button onClick={() => { onRemove(c.id); setAsk(null); }}>Tak</button><button className="n" onClick={() => setAsk(null)}>Nie</button></span>
                     : <button className="rm" onClick={() => setAsk(c.id)}>Usuń</button>)}
@@ -202,7 +208,10 @@ function Composer({ profile, isAdmin, board }) {
   const [xPrev, setXPrev] = useState(null); // null | "loading" | { ok, embed, message }
   const wrap = useRef(null);
   const area = useRef(null);
-  const k = linkKind(url);
+  // Link: z pola „Link” (także bez https://), a gdy puste — pierwszy adres wklejony w tekst
+  const fromText = !url.trim() ? firstLink(text) : null;
+  const link = url.trim() ? normalizeLink(url) : fromText || "";
+  const k = linkKind(link);
   const isX = k?.kind === "x";
 
   // Pole rośnie razem z tekstem (bez osobnego panelu)
@@ -218,9 +227,9 @@ function Composer({ profile, isAdmin, board }) {
     if (!isX) { setXPrev(null); return; }
     let live = true;
     setXPrev("loading");
-    const t = setTimeout(async () => { const r = await board.previewX(url.trim()); if (live) setXPrev(r); }, 600);
+    const t = setTimeout(async () => { const r = await board.previewX(link); if (live) setXPrev(r); }, 600);
     return () => { live = false; clearTimeout(t); };
-  }, [url, isX]); // eslint-disable-line
+  }, [link, isX]); // eslint-disable-line
 
   const reset = () => { setText(""); setUrl(""); setShowLink(false); setPin(false); setActive(false); area.current?.blur(); };
   // Pusty formularz zwija się, gdy wyjdziesz z pola
@@ -229,15 +238,17 @@ function Composer({ profile, isAdmin, board }) {
   }, 150);
 
   const hint = !k ? null
-    : k.kind === "bad" ? <span className="bad">Link musi zaczynać się od https://</span>
-    : k.kind === "youtube" ? "▶ film z YouTube — pokaże się z miniaturą"
+    : k.kind === "bad" ? <span className="bad">To nie wygląda na adres strony</span>
+    : k.kind === "youtube" ? `▶ film z YouTube${fromText ? " (z tekstu)" : ""} — pokaże się z miniaturą`
     : k.kind === "x" ? null
-    : `🔗 ${k.host} — pokaże się jako karta`;
+    : `🔗 ${k.host}${fromText ? " (z tekstu)" : ""} — pokaże się jako karta`;
   const canSend = !busy && k?.kind !== "bad" && (text.trim() || k);
   const publish = async () => {
     if (!canSend) return;
     setBusy(true);
-    const ok = await board.addPost({ body: text, link: url, pinned: isAdmin && pin });
+    // Sam adres w tekście → zostaje tylko karta (bez powtórzonego adresu)
+    const onlyLink = fromText && splitLinks(text.trim()).length === 1;
+    const ok = await board.addPost({ body: onlyLink ? "" : text, link, pinned: isAdmin && pin });
     setBusy(false);
     if (ok) reset();
   };
@@ -312,7 +323,7 @@ function Board({ user, profile, profiles, notify }) {
         menu={canMenu && <PostMenu post={p} isAdmin={isAdmin} onPin={() => board.togglePin(p)} onDelete={() => board.deletePost(p.id)} />}
         comments={<Comments list={threads.get(p.id) || []} byId={byId} userId={user.id} isAdmin={isAdmin}
           onAdd={body => board.addComment({ post_id: p.id }, body)} onRemove={board.deleteComment} />}>
-        {p.body && <div className="hm-txt">{p.body}</div>}
+        {p.body && !bodyIsOnlyLink(p) && <div className="hm-txt"><Linkify text={p.body} /></div>}
         <Attachment post={p} />
       </FeedCard>
     );
