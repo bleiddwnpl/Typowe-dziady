@@ -781,6 +781,7 @@ button, input, select, textarea { font-family:inherit; }
 .hm-xp .xv .play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:56px; height:56px; border-radius:50%; background:var(--x-blue); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 20px rgba(0,0,0,0.5); }
 .hm-xp .xv .play::before { content:''; border-left:17px solid var(--ink); border-top:11px solid transparent; border-bottom:11px solid transparent; margin-left:5px; }
 .hm-xp .xv .dur { position:absolute; left:10px; bottom:10px; font-size:var(--fs-sm); font-weight:700; color:var(--ink); background:rgba(0,0,0,0.6); padding:2px 7px; border-radius:var(--r-sm); }
+.hm-xp .xv .err { position:absolute; right:10px; bottom:10px; font-size:var(--fs-sm); font-weight:700; color:var(--ink); background:rgba(0,0,0,0.7); padding:4px 9px; border-radius:var(--r-sm); }
 .hm-xp .xvid { width:100%; display:block; max-height:480px; background:var(--black); }
 .hm-xp .xq { margin-top:10px; padding:10px 12px; border-radius:var(--r-md); border:1px solid rgba(var(--ink-rgb),0.12); }
 .hm-xp .xq .qn { font-size:var(--fs-md); font-weight:800; color:var(--ink); }
