@@ -708,16 +708,11 @@ button, input, select, textarea { font-family:inherit; }
 .hm-new .cancel { padding:6px 10px; border:none; border-radius:var(--r-sm); background:none; color:rgba(var(--ink-rgb),0.6); font-family:inherit; font-weight:700; font-size:var(--fs-md); cursor:pointer; }
 .hm-new .pub { padding:7px 13px; border:none; border-radius:var(--r-sm); background:var(--accent); color:var(--ink); font-family:inherit; font-weight:800; font-size:var(--fs-md); cursor:pointer; }
 .hm-new .pub:disabled { opacity:0.45; cursor:default; }
-.hm-cform .cin { padding:9px 14px; font-size:var(--fs-input); min-width:0; }
 .hm-fetched.no { background:rgba(var(--loss-rgb),0.1); color:var(--loss-light); }
-.hm-post { --post-pad:14px; position:relative; border-radius:var(--r-lg); background:rgba(var(--ink-rgb),0.04); border:1px solid rgba(var(--ink-rgb),0.09); padding:var(--post-pad); margin-bottom:10px; }
+.hm-post { --post-pad:14px; position:relative; border-radius:var(--r-lg); background:rgba(var(--ink-rgb),0.05); border:1px solid rgba(var(--ink-rgb),0.11); padding:var(--post-pad); margin-bottom:16px; box-shadow:0 8px 22px rgba(0,0,0,0.28); }
 .hm-post.pin { border-color:rgba(var(--gold-rgb),0.4); background:linear-gradient(180deg, rgba(var(--gold-rgb),0.08), rgba(var(--ink-rgb),0.03)); }
-.hm-ph { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
-.hm-ph .who { font-size:var(--fs-md); font-weight:800; color:var(--ink); }
-.hm-ph .when { font-size:var(--fs-xs); color:rgba(var(--ink-rgb),0.45); }
 .hm-ph .pin { margin-left:auto; font-size:var(--fs-xs); font-weight:800; color:var(--gold); white-space:nowrap; }
 .hm-ph .badge { display:inline-block; margin-left:6px; font-size:var(--fs-xs); font-weight:900; letter-spacing:0.5px; padding:2px 6px; border-radius:var(--r-sm); background:rgba(var(--accent-rgb),0.2); color:var(--accent-light); vertical-align:2px; }
-.hm-txt { font-size:var(--fs-base); line-height:1.5; color:rgba(var(--ink-rgb),0.9); white-space:pre-wrap; word-break:break-word; }
 .hm-dots-w { margin-left:auto; position:relative; align-self:flex-start; }
 .hm-ph .pin + .hm-dots-w { margin-left:4px; }
 .hm-dots { background:none; border:none; color:rgba(var(--ink-rgb),0.55); font-size:var(--fs-xl); font-weight:900; padding:0 4px 6px; cursor:pointer; line-height:1; letter-spacing:1px; }
@@ -729,21 +724,11 @@ button, input, select, textarea { font-family:inherit; }
 .hm-confirm button { padding:7px 12px; border-radius:var(--r-sm); border:none; font-family:inherit; font-weight:800; font-size:var(--fs-md); cursor:pointer; }
 .hm-confirm .y { margin-left:auto; background:var(--loss); color:var(--ink); }
 .hm-confirm .n { background:rgba(var(--ink-rgb),0.1); color:var(--ink); }
-.hm-foot { display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(var(--ink-rgb),0.07); }
-.hm-foot .cbtn { background:none; border:none; color:rgba(var(--ink-rgb),0.6); font-family:inherit; font-size:var(--fs-md); font-weight:700; padding:0; cursor:pointer; }
-.hm-cms { margin-top:10px; display:flex; flex-direction:column; gap:8px; }
 .hm-cm { display:flex; gap:8px; align-items:flex-start; }
-.hm-cm .bb { display:inline-block; max-width:100%; box-sizing:border-box; background:rgba(var(--ink-rgb),0.06); border-radius:4px var(--r-md) var(--r-md) var(--r-md); padding:7px 11px; }
-.hm-cm .nm { font-size:var(--fs-sm); font-weight:800; color:var(--ink); }
-.hm-cm .nm span { font-weight:500; color:rgba(var(--ink-rgb),0.4); margin-left:6px; }
-.hm-cm .tx { font-size:var(--fs-base); line-height:1.4; color:rgba(var(--ink-rgb),0.88); word-break:break-word; white-space:pre-wrap; }
 .hm-cm .rm { display:block; background:none; border:none; padding:3px 0 0 4px; color:rgba(var(--ink-rgb),0.4); font-family:inherit; font-size:var(--fs-xs); font-weight:700; cursor:pointer; }
 .hm-cm .rmq { display:flex; align-items:center; gap:8px; padding:4px 0 0 4px; font-size:var(--fs-xs); font-weight:700; color:var(--loss-light); }
 .hm-cm .rmq button { background:var(--loss); color:var(--ink); border:none; border-radius:var(--r-sm); padding:3px 9px; font-family:inherit; font-size:var(--fs-xs); font-weight:800; cursor:pointer; }
 .hm-cm .rmq button.n { background:rgba(var(--ink-rgb),0.1); color:var(--ink); }
-.hm-allc { background:none; border:none; padding:0; color:rgba(var(--ink-rgb),0.5); font-family:inherit; font-size:var(--fs-sm); font-weight:700; cursor:pointer; text-align:left; }
-.hm-cform { display:flex; gap:8px; align-items:center; margin-top:10px; }
-.hm-cform .csend { width:36px; height:36px; font-size:var(--fs-base); }
 .hm-more { width:100%; margin:2px 0 8px; padding:10px; border-radius:var(--r-md); background:none; border:1px dashed rgba(var(--ink-rgb),0.15); color:rgba(var(--ink-rgb),0.6); font-family:inherit; font-size:var(--fs-md); font-weight:600; cursor:pointer; }
 
 /* ── START: załączniki we wpisach (YouTube, X, link) ── */
@@ -865,4 +850,31 @@ button, input, select, textarea { font-family:inherit; }
 /* Adresy stron w tekście wpisów, komentarzy i czatu */
 .lnk-in { color:var(--accent-light); text-decoration:underline; text-underline-offset:2px; word-break:break-all; }
 .cb.mine .lnk-in { color:var(--ink); }
+/* ── Start: wpisy czytelniejsze, komentarze w osobnym panelu ── */
+.hm-ph { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.hm-ph .who { font-size:var(--fs-lg); font-weight:800; color:var(--ink); line-height:1.2; }
+.hm-ph .when { font-size:var(--fs-sm); color:rgba(var(--ink-rgb),0.5); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hm-txt { font-size:var(--fs-lg); line-height:1.45; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
+.hm-cpanel { margin:14px calc(-1 * var(--post-pad)) calc(-1 * var(--post-pad)); padding:12px var(--post-pad); background:linear-gradient(rgba(var(--accent-rgb),0.08), rgba(var(--accent-rgb),0.08)), rgba(0,0,0,0.3);
+  border-top:1px solid rgba(var(--accent-rgb),0.2); border-radius:0 0 var(--r-lg) var(--r-lg); }
+.hm-chead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.hm-allc { background:none; border:none; padding:0; color:var(--accent-light); font-family:inherit; font-size:var(--fs-sm); font-weight:700; cursor:pointer; }
+.hm-cms { display:flex; flex-direction:column; gap:10px; margin-bottom:12px; }
+.hm-cm .bb { display:inline-block; max-width:100%; background:rgba(var(--ink-rgb),0.09); border-radius:4px var(--r-md) var(--r-md) var(--r-md); padding:8px 12px; }
+.hm-cm .nm { font-size:var(--fs-md); font-weight:800; color:var(--ink); }
+.hm-cm .nm span { font-size:var(--fs-xs); font-weight:500; color:rgba(var(--ink-rgb),0.45); margin-left:6px; }
+.hm-cm .tx { font-size:var(--fs-base); line-height:1.4; color:rgba(var(--ink-rgb),0.92); word-break:break-word; white-space:pre-wrap; margin-top:1px; }
+.hm-cform { display:flex; gap:8px; align-items:center; }
+.hm-cform .cin { flex:1; min-width:0; padding:8px 14px; font-size:var(--fs-input); background:rgba(var(--ink-rgb),0.07); border-color:rgba(var(--ink-rgb),0.1); }
+.hm-cform .csend { width:36px; height:36px; flex-shrink:0; font-size:var(--fs-base); }
+/* Wpis z X: gracz udostępnia (mała linijka + jego komentarz w dymku), autorem karty jest konto z X */
+.hm-post.share .hm-ph { gap:8px; margin-bottom:10px; }
+.hm-share { flex:1; min-width:0; font-size:var(--fs-md); color:rgba(var(--ink-rgb),0.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hm-share b { color:var(--ink); font-weight:800; }
+.hm-share .badge { display:inline-block; margin:0 4px 0 6px; font-size:var(--fs-xs); font-weight:800; letter-spacing:0.5px; padding:1px 6px; border-radius:var(--r-sm); background:rgba(var(--accent-rgb),0.2); color:var(--accent-light); }
+.hm-say { display:inline-block; max-width:100%; padding:8px 12px; border-radius:4px var(--r-md) var(--r-md) var(--r-md); background:rgba(var(--ink-rgb),0.09);
+  font-size:var(--fs-base); line-height:1.4; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
+.hm-post.share .hm-xp { margin-top:10px; }
+.hm-post.share .hm-xp .xa { width:44px; height:44px; }
+.hm-post.share .hm-xp .nm { font-size:var(--fs-lg); }
 `;
