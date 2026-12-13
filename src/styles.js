@@ -542,10 +542,17 @@ button, input, select, textarea { font-family:inherit; }
 .sp .odd.sel .ol, .sp .odd.sel .ov { color:var(--gold); }
 .sp-odds-wrap { position:relative; padding:12px 16px; border-top:1px solid rgba(255,255,255,0.06); }
 .sp-dist > div { margin-top:0 !important; }
-.score-in { display:flex; align-items:flex-end; gap:10px; margin-bottom:12px; }
-.score-in label { flex:1; display:flex; flex-direction:column; gap:6px; font-size:var(--fs-sm); font-weight:600; color:rgba(var(--ink-rgb),0.6); }
-.score-in .mi { margin-bottom:0; text-align:center; font-size:var(--fs-xl); font-weight:700; }
-.score-in b { font-size:var(--fs-xl); color:rgba(var(--ink-rgb),0.4); padding-bottom:10px; }
+.score-in { display:flex; align-items:flex-end; gap:6px; margin-bottom:14px; }
+.score-side { flex:1; min-width:0; display:flex; align-items:flex-end; gap:6px; }
+.score-in label { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; font-size:var(--fs-sm); font-weight:600; color:rgba(var(--ink-rgb),0.6); text-align:center; }
+.score-in label > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.score-step { display:flex; align-items:center; gap:4px; }
+.score-step button { width:34px; height:44px; flex-shrink:0; border-radius:var(--r-md); border:1px solid rgba(var(--ink-rgb),0.12); background:rgba(var(--ink-rgb),0.06); color:var(--ink); font-family:inherit; font-size:var(--fs-xl); font-weight:700; cursor:pointer; }
+.score-step button:active { transform:scale(0.94); }
+.score-in .mi { flex:1; min-width:0; margin-bottom:0; padding-left:2px; padding-right:2px; text-align:center; font-size:var(--fs-xl); font-weight:700; height:44px; box-sizing:border-box; }
+.score-colon { font-size:var(--fs-xl); color:rgba(var(--ink-rgb),0.4); padding-bottom:8px; }
+.score-in .mi::-webkit-inner-spin-button, .score-in .mi::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.score-in .mi { -moz-appearance:textfield; appearance:textfield; }
 
 /* ── JOKER ── */
 .jk-card { position:relative; display:inline-block; flex-shrink:0; width:22px; height:30px; border-radius:4px; transform:rotate(-8deg);
