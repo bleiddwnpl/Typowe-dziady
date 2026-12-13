@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase, PICK_LABELS, PICK_NAMES, plural, formatDate } from "../lib";
+import { supabase, PICK_LABELS, plural, formatDate, scorePick } from "../lib";
 import { MatchFormFields, useSheetClose } from "../components";
 
 const EMPTY_MATCH = { league_id: "", home: "", away: "", match_date: "", match_time: "18:00", round: "Kolejka 1", odds_home: "", odds_draw: "", odds_away: "" };
@@ -133,10 +133,10 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
     setEditModal(m);
   };
 
-  const handleSaveResult = async pick => { if (await actions.saveResult(resultModal.id, pick)) setResultModal(null); };
-  // Mecz specjalny: wynik bramkowy (punkty za dokładny wynik), 1/X/2 wynika z bramek
+  // Wynik zawsze bramkowy (np. 2:1); 1/X/2 baza wylicza z bramek i od razu rozlicza typy
   const [score, setScore] = useState({ home: "", away: "" });
-  const openResult = m => { setScore({ home: m.score_home ?? "", away: m.score_away ?? "" }); setResultModal(m); };
+  const openResult = m => { setScore({ home: m.score_home ?? 0, away: m.score_away ?? 0 }); setResultModal(m); };
+  const bump = (side, d) => setScore(sc => ({ ...sc, [side]: Math.min(30, Math.max(0, (Number.isInteger(+sc[side]) ? +sc[side] : 0) + d)) }));
   const scoreOk = [score.home, score.away].every(v => v !== "" && Number.isInteger(+v) && +v >= 0 && +v <= 30);
   const handleSaveScore = async () => {
     if (scoreOk && await actions.saveResult(resultModal.id, null, { home: +score.home, away: +score.away })) setResultModal(null);
@@ -245,26 +245,27 @@ export default function AdminTab({ activeLeague, activeLg, leagues, upcoming, fi
 
       {/* OKNA */}
       {resultModal && (
-        <Sheet title={`${resultModal.home} vs ${resultModal.away}`} subtitle={resultModal.special ? "Mecz specjalny — wpisz wynik bramkowy" : "Wybierz wynik meczu"} onClose={() => setResultModal(null)}>
-          {resultModal.special ? (
-            <>
-              <div className="score-in">
-                <label><span>{resultModal.home}</span><input className="mi" type="number" inputMode="numeric" min="0" max="30" value={score.home} onChange={e => setScore({ ...score, home: e.target.value })} /></label>
-                <b>:</b>
-                <label><span>{resultModal.away}</span><input className="mi" type="number" inputMode="numeric" min="0" max="30" value={score.away} onChange={e => setScore({ ...score, away: e.target.value })} /></label>
+        <Sheet title={`${resultModal.home} vs ${resultModal.away}`}
+          subtitle={resultModal.special ? "Mecz specjalny — wpisz wynik bramkowy" : "Wpisz wynik meczu — zwycięzcę policzę sam"} onClose={() => setResultModal(null)}>
+          <div className="score-in">
+            {["home", "away"].map((side, i) => (
+              <div key={side} className="score-side">
+                {i === 1 && <b className="score-colon">:</b>}
+                <label>
+                  <span>{resultModal[side]}</span>
+                  <span className="score-step">
+                    <button type="button" onClick={() => bump(side, -1)} aria-label={`Mniej bramek: ${resultModal[side]}`}>−</button>
+                    <input className="mi" type="number" inputMode="numeric" min="0" max="30" value={score[side]}
+                      onChange={e => setScore({ ...score, [side]: e.target.value })} onFocus={e => e.target.select()} />
+                    <button type="button" onClick={() => bump(side, 1)} aria-label={`Więcej bramek: ${resultModal[side]}`}>+</button>
+                  </span>
+                </label>
               </div>
-              <button className="mprim" disabled={!scoreOk} onClick={handleSaveScore}>Zapisz wynik{scoreOk ? ` ${+score.home}:${+score.away}` : ""}</button>
-            </>
-          ) : (
-            <div style={{ display: "flex", gap: 10 }}>
-              {["home", "draw", "away"].map(pick => (
-                <button key={pick} className="rbtn" onClick={() => handleSaveResult(pick)}>
-                  <div className="adm-pick">{PICK_LABELS[pick]}</div>
-                  <div className="adm-pick-n">{PICK_NAMES[pick]}</div>
-                </button>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
+          <button className="mprim" disabled={!scoreOk} onClick={handleSaveScore}>
+            {scoreOk ? <>Zapisz {+score.home}:{+score.away} · {(() => { const p = scorePick(+score.home, +score.away); return p === "draw" ? "remis" : `wygrywa ${p === "home" ? resultModal.home : resultModal.away}`; })()}</> : "Wpisz liczbę bramek (0–30)"}
+          </button>
           <button className="msec" style={{ marginTop: 12 }} onClick={() => setResultModal(null)}>Anuluj</button>
         </Sheet>
       )}
