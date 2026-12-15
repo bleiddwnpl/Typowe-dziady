@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked, AUTH_LINK, recoveryFlag, isHiddenAccount } from "./lib";
+import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked, AUTH_LINK, recoveryFlag, isHiddenAccount,
+  buildWrapped, wrappedYear, wrappedPopupOn, warsawNowKey } from "./lib";
 import { css } from "./styles";
 import { ClubAvatar, TeamPicker, NavIcon, PitchMark, NickEditor, PasswordEditor } from "./components";
 import { useAppData } from "./useAppData";
 import { useChatUnread } from "./useChatUnread";
 import AuthScreen, { NewPasswordScreen } from "./AuthScreen";
 import ErrorBoundary from "./ErrorBoundary";
+import Wrapped, { WrappedInvite } from "./Wrapped";
 import HomeTab from "./tabs/HomeTab";
 import MatchesTab from "./tabs/MatchesTab";
 import LeaderboardTab from "./tabs/LeaderboardTab";
@@ -14,6 +16,13 @@ import RulesTab from "./tabs/RulesTab";
 import StatsTab from "./tabs/StatsTab";
 import CouponTab from "./tabs/CouponTab";
 import AdminTab from "./tabs/AdminTab";
+
+// Podsumowanie roku: okno pokazuje się raz (na tym urządzeniu); „Później” = jutro znowu
+const wrappedStore = {
+  key: (year, uid) => `td-wrapped-${year}-${uid}`,
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* tryb prywatny: okno pokaże się ponownie */ } },
+};
 
 function Splash({ label }) {
   return (
@@ -35,6 +44,8 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   const [showTeamPicker, setShowTeamPicker] = useState(false);
   const [moreView, setMoreView] = useState(null); // null | "stats" | "nick" | "password" | "rules" | "admin"
   const [lbScope, setLbScope] = useState("all");   // Tabela: "all" = wszystkie ligi, "league" = wybrana liga
+  const [wrapInvite, setWrapInvite] = useState(false);
+  const [wrapOpen, setWrapOpen] = useState(false);
 
   const data = useAppData(user, profile);
   const { leagues, matches, tips, tipStats, profiles, polls, pollOptions, pollVotes, loading, toast, onlineUsers, couponPicks, couponParticipants, couponOdds, actions } = data;
@@ -73,6 +84,23 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   // Nieprzeczytane wiadomości na czacie (plakietka na ikonie)
   const unread = useChatUnread(user.id, tab === "chat");
   const finishedAll = useMemo(() => matches.filter(m => m.status === "finished"), [matches]);
+
+  // Dziady Wrapped: podsumowanie roku (od 15 grudnia); null, gdy gracz ma za mało typów
+  const today = warsawNowKey().slice(0, 10);
+  const wrapYear = wrappedYear(today);
+  const wrapped = useMemo(
+    () => (wrapYear ? buildWrapped({ userId: user.id, players, tips, matches, leagues, year: wrapYear }) : null),
+    [wrapYear, user.id, players, tips, matches, leagues]);
+  const hasWrapped = !!wrapped;
+  useEffect(() => {
+    if (loading || !hasWrapped || !wrappedPopupOn(today)) return undefined;
+    const v = wrappedStore.get(wrappedStore.key(wrapYear, user.id));
+    if (v === "seen" || v === `later:${today}`) return undefined;
+    const t = setTimeout(() => setWrapInvite(true), 1200);
+    return () => clearTimeout(t);
+  }, [loading, hasWrapped, wrapYear, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openWrapped = () => { wrappedStore.set(wrappedStore.key(wrapYear, user.id), "seen"); setWrapInvite(false); setWrapOpen(true); };
+  const laterWrapped = () => { wrappedStore.set(wrappedStore.key(wrapYear, user.id), `later:${today}`); setWrapInvite(false); };
   const overall = tab === "leaderboard" && lbScope === "all";
 
   // Ile nadchodzących meczów bez mojego typu w każdej lidze (odświeża się co minutę razem z rozkładem typów)
@@ -129,6 +157,8 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
       <style>{css}</style>
       <div className={`app ${showLeagues ? "" : "no-leagues"} ${showStats ? "" : "no-stats"} ${tab === "chat" ? "chat-mode" : ""}`}>
         {showTeamPicker && <TeamPicker onSave={saveTeam} onSkip={() => setShowTeamPicker(false)} />}
+        {wrapInvite && !showTeamPicker && wrapped && <WrappedInvite year={wrapped.year} name={wrapped.name} onOpen={openWrapped} onLater={laterWrapped} />}
+        {wrapOpen && wrapped && <Wrapped data={wrapped} onClose={() => setWrapOpen(false)} />}
 
         {/* NAGŁÓWEK */}
         <div className="hdr">
@@ -209,6 +239,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             <>
               <div className="sh">Więcej</div>
               <div className="more-menu">
+                {wrapped && <button className="wr-menu" onClick={openWrapped}>🎁 Twój rok {wrapped.year} <span>Wrapped ›</span></button>}
                 <button onClick={() => setMoreView("stats")}>Statystyki <span>›</span></button>
                 <button onClick={() => setMoreView("rules")}>Regulamin i nagrody <span>›</span></button>
                 {isAdmin && <button onClick={() => setMoreView("admin")}>Panel admina <span>{activeLg?.name} ›</span></button>}

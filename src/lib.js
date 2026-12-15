@@ -826,3 +826,197 @@ export const normalizeLink = url => {
   if (/^www\./i.test(u) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)) return `https://${u}`;
   return u;
 };
+
+// ── DZIADY WRAPPED (podsumowanie roku) ────────────────────────────────────────
+// Od 15 grudnia każdy gracz dostaje swoje podsumowanie roku: okno pokazuje się raz (do końca stycznia),
+// potem podsumowanie zostaje w „Więcej”. Liczą się zakończone mecze danego roku; wszystko liczy przeglądarka.
+export const WRAPPED_FROM = "12-15";        // od tego dnia (miesiąc-dzień) jest podsumowanie bieżącego roku
+export const WRAPPED_POPUP_UNTIL = "01-31"; // do tego dnia w nowym roku wyskakuje okno
+export const WRAPPED_MIN_TIPS = 10;         // mniej typów w roku = bez podsumowania
+export const wrappedYear = (todayIso = warsawNowKey().slice(0, 10)) => {
+  const y = Number(todayIso.slice(0, 4));
+  const year = todayIso.slice(5, 10) >= WRAPPED_FROM ? y : y - 1;
+  return year >= 2026 ? year : null;
+};
+export const wrappedPopupOn = (todayIso = warsawNowKey().slice(0, 10)) => {
+  const md = todayIso.slice(5, 10);
+  return md >= WRAPPED_FROM || md <= WRAPPED_POPUP_UNTIL;
+};
+
+// Ile razy gracz typował za swoim klubem (procent z meczów klubu, które typował)
+export const LOVE_TIERS = [
+  { min: 100, name: "Miłość do grobowej deski", icon: "🖤", text: "Ani jednego skoku w bok. Szalik zakładasz nawet do garnituru." },
+  { min: 90, name: "Miłość", icon: "❤️", text: "Prawie zawsze z nimi. Prawie, bo raz czy dwa rozum wygrał z sercem." },
+  { min: 75, name: "Wierny kibic", icon: "💚", text: "Serce mówi swoje, ale czasem dajesz dojść do słowa kalkulatorowi." },
+  { min: 50, name: "To skomplikowane", icon: "💛", text: "Związek z przerwami. Raz razem, raz osobno, zawsze z emocjami." },
+  { min: 25, name: "Związek z rozsądku", icon: "🧊", text: "Stawiasz na nich tylko wtedy, gdy kurs się opłaca." },
+  { min: 1, name: "Zdrada", icon: "💔", text: "Za nimi tylko od święta. Klub o tym wie i jest mu przykro." },
+  { min: 0, name: "Kibic przeciwnika", icon: "🐍", text: "Ani razu za swoim klubem. Na pewno go lubisz?" },
+];
+export const LOVE_AWAY = { name: "Miłość na odległość", icon: "💌", text: "Twój klub nie grał w tym roku w naszych ligach, więc nie było okazji do zdrady." };
+export const loveTier = pct => LOVE_TIERS.find(t => pct >= t.min);
+
+// Typ gracza: średni kurs typów na tle reszty ekipy (najniższe 25% → Faworyciarz … najwyższe 15% → Kamikadze)
+export const PLAYER_TYPES = {
+  draw: { name: "Remisiarz", icon: "🤝", text: "X to Twoja ulubiona litera alfabetu. Co najmniej co czwarty Twój typ to remis." },
+  safe: { name: "Faworyciarz", icon: "🛡️", text: "Grasz pewniakami. Faworyt to Twój najlepszy kumpel." },
+  mid: { name: "Taktyk", icon: "🧠", text: "Złoty środek: trochę serca, trochę kalkulatora." },
+  risk: { name: "Ryzykant", icon: "🎲", text: "Lubisz kursy, przy których bukmacher się uśmiecha." },
+  kami: { name: "Kamikadze", icon: "💥", text: "Albo wielka wygrana, albo nic. Najwyższe kursy w całej ekipie." },
+};
+export const WRAPPED_DRAW_SHARE = 0.25;
+export const playerTypeOf = (rank, count, drawShare) => {
+  if (drawShare >= WRAPPED_DRAW_SHARE) return PLAYER_TYPES.draw;
+  const p = count > 1 ? rank / (count - 1) : 0.5;   // 0 = najniższy średni kurs w ekipie, 1 = najwyższy
+  return p < 0.25 ? PLAYER_TYPES.safe : p < 0.6 ? PLAYER_TYPES.mid : p < 0.85 ? PLAYER_TYPES.risk : PLAYER_TYPES.kami;
+};
+export const ACTIVITY_TIERS = [[95, "Niezawodny"], [80, "Sumienny"], [60, "Bywalec"], [40, "Weekendowiec"], [0, "Turysta"]];
+export const activityOf = pct => ACTIVITY_TIERS.find(([min]) => pct >= min)[1];
+
+// Szansa trafienia (100 / kurs) → coś równie (mało) prawdopodobnego; wybór najbliższy w skali logarytmicznej
+export const LIKELIHOOD = [
+  { p: 66.7, icon: "🎲", text: "wyrzucić kostką więcej niż dwójkę" },
+  { p: 50, icon: "🪙", text: "wyrzucić orła monetą" },
+  { p: 33.3, icon: "🥤", text: "zgadnąć, pod którym z trzech kubków jest kulka" },
+  { p: 25, icon: "🪙", text: "wyrzucić dwa orły z rzędu" },
+  { p: 16.7, icon: "🎲", text: "wyrzucić szóstkę kostką za pierwszym razem" },
+  { p: 12.5, icon: "🪙", text: "wyrzucić trzy orły z rzędu" },
+  { p: 10, icon: "📱", text: "zgadnąć ostatnią cyfrę czyjegoś numeru telefonu" },
+  { p: 8.3, icon: "📅", text: "zgadnąć, w którym miesiącu kolega ma urodziny" },
+  { p: 6.25, icon: "🪙", text: "wyrzucić cztery orły z rzędu" },
+  { p: 3.2, icon: "🎂", text: "zgadnąć, którego dnia miesiąca kolega ma urodziny" },
+  { p: 2.8, icon: "🎲", text: "wyrzucić dwie szóstki naraz" },
+  { p: 1.9, icon: "🃏", text: "wyciągnąć z talii jedną konkretną kartę" },
+  { p: 0.46, icon: "🎲", text: "wyrzucić trzy szóstki naraz" },
+];
+export const likelihoodFor = pct => LIKELIHOOD.reduce((best, x) =>
+  (Math.abs(Math.log(x.p / pct)) < Math.abs(Math.log(best.p / pct)) ? x : best));
+
+const WRAPPED_TWIN_MIN = 10;   // tyle wspólnych meczów, żeby porównywać typy dwóch graczy
+
+// players = gracze w rywalizacji (bez konta „Admin”). Zwraca null, gdy gracz ma w roku mniej niż WRAPPED_MIN_TIPS typów.
+export function buildWrapped({ userId, players, tips, matches, leagues, year }) {
+  const me = players.find(p => p.id === userId);
+  if (!me || !year) return null;
+  const inYear = matches.filter(m => m.status === "finished" && m.match_date?.startsWith(String(year)));
+  const byId = new Map(inYear.map(m => [m.id, m]));
+  const playerIds = new Set(players.map(p => p.id));
+  const yt = tips.filter(t => byId.has(t.match_id) && playerIds.has(t.user_id));
+  const mine = yt.filter(t => t.user_id === userId);
+  if (mine.length < WRAPPED_MIN_TIPS) return null;
+
+  const pts = t => parseFloat(t.points) || 0;
+  const isHit = t => pts(t) > 0;
+  const oddsOf = t => parseFloat(byId.get(t.match_id)?.[`odds_${t.pick}`]) || 0;
+  const round2 = x => Math.round(x * 100) / 100;
+  const pctOf = (a, b) => (b > 0 ? (a === b ? 100 : a === 0 ? 0 : Math.min(99, Math.max(1, Math.round((100 * a) / b)))) : 0);
+  const leagueName = id => leagues.find(l => l.id === id)?.name || "";
+
+  // 1. Klub
+  const team = me.favorite_team || null;
+  let club = null;
+  if (team) {
+    const clubTips = mine.map(t => ({ t, m: byId.get(t.match_id) })).filter(({ m }) => m.home === team || m.away === team);
+    const sideOf = m => (m.home === team ? "home" : "away");
+    const forClub = clubTips.filter(({ t, m }) => t.pick === sideOf(m));
+    const draw = clubTips.filter(({ t }) => t.pick === "draw").length;
+    const pct = pctOf(forClub.length, clubTips.length);
+    club = {
+      team, tipped: clubTips.length, forClub: forClub.length, draw, against: clubTips.length - forClub.length - draw,
+      hits: forClub.filter(({ t }) => isHit(t)).length,
+      pct, tier: clubTips.length ? loveTier(pct) : LOVE_AWAY,
+    };
+  }
+
+  // Typy każdego gracza w roku (jedno przejście zamiast filtrowania w pętlach)
+  const byUser = new Map(players.map(p => [p.id, []]));
+  yt.forEach(t => byUser.get(t.user_id).push(t));
+
+  // 2. Typ gracza i udział typów
+  const field = players.map(p => {
+    const ts = byUser.get(p.id);
+    return { uid: p.id, n: ts.length, avg: ts.reduce((s, t) => s + oddsOf(t), 0) / (ts.length || 1) };
+  }).filter(x => x.n >= WRAPPED_MIN_TIPS);
+  const myAvg = field.find(x => x.uid === userId).avg;
+  const rank = field.filter(x => x.avg < myAvg).length;
+  const split = { home: 0, draw: 0, away: 0 };
+  mine.forEach(t => { if (split[t.pick] != null) split[t.pick]++; });
+  const drawShare = split.draw / mine.length;
+  // Możliwe typy liczymy od dnia pierwszego typu gracza (kto dołączył później, nie traci procentów)
+  const firstAt = Math.min(...tips.filter(t => t.user_id === userId && t.created_at).map(t => Date.parse(t.created_at)).filter(x => !isNaN(x)));
+  const firstTip = isFinite(firstAt) ? warsawKeyOf(firstAt).slice(0, 10) : mine.map(t => byId.get(t.match_id).match_date).sort()[0];
+  const possible = Math.max(mine.length, inYear.filter(m => m.match_date >= firstTip).length);
+  const tipsPct = pctOf(mine.length, possible);
+  const player = {
+    avgOdds: round2(myAvg), type: playerTypeOf(rank, field.length, drawShare), placed: mine.length, possible,
+    pct: tipsPct, activity: activityOf(tipsPct), split, drawShare,
+  };
+
+  // 3. Strzał roku: najwyższy trafiony kurs (przy równym kursie — późniejszy mecz)
+  const hits = mine.filter(isHit);
+  const later = (t, b) => byId.get(t.match_id).match_date > byId.get(b.match_id).match_date;
+  const bestTip = hits.reduce((b, t) => (!b || oddsOf(t) > oddsOf(b) || (oddsOf(t) === oddsOf(b) && later(t, b)) ? t : b), null);
+  let best = null;
+  if (bestTip) {
+    const m = byId.get(bestTip.match_id), odds = oddsOf(bestTip), chance = 100 / odds;
+    best = {
+      odds, chance, like: likelihoodFor(chance), match: m, pick: bestTip.pick,
+      league: leagueName(m.league_id), date: dateRangeLabel(m.match_date, m.match_date),
+      score: m.score_home != null && m.score_away != null ? `${m.score_home}:${m.score_away}` : null,
+      others: yt.filter(t => t.match_id === m.id && t.user_id !== userId && t.pick === bestTip.pick).length,
+    };
+  }
+
+  // 4. Joker: bilans = suma punktów z meczów z jokerem (trafienie kurs × 3, pudło minus kurs)
+  const jk = mine.filter(t => t.joker);
+  const jkHits = jk.filter(isHit);
+  const jkBest = jkHits.reduce((b, t) => (!b || pts(t) > pts(b) ? t : b), null);
+  const joker = {
+    played: jk.length, hit: jkHits.length, burned: jk.length - jkHits.length,
+    net: round2(jk.reduce((s, t) => s + pts(t), 0)),
+    best: jkBest ? { match: byId.get(jkBest.match_id), pick: jkBest.pick, pts: round2(pts(jkBest)) } : null,
+  };
+
+  // 5. Bratnia dusza i przeciwieństwo: odsetek takich samych typów na wspólnych meczach
+  const myPick = new Map(mine.map(t => [t.match_id, t.pick]));
+  const pairs = players.filter(p => p.id !== userId).map(p => {
+    const common = byUser.get(p.id).filter(t => myPick.has(t.match_id));
+    const same = common.filter(t => t.pick === myPick.get(t.match_id)).length;
+    return { profile: p, common: common.length, same, pct: common.length ? Math.round((100 * same) / common.length) : 0 };
+  }).filter(x => x.common >= WRAPPED_TWIN_MIN)
+    .sort((a, b) => b.pct - a.pct || b.common - a.common || a.profile.name.localeCompare(b.profile.name, "pl"));
+  const twin = pairs[0] || null;
+  const opposite = pairs.length > 1 ? pairs[pairs.length - 1] : null;
+
+  // 6. Kolejka roku: najwięcej punktów w jednej kolejce jednej ligi
+  const roundKey = m => `${m.league_id}|${m.round}`;
+  const rounds = new Map();
+  inYear.forEach(m => {
+    const k = roundKey(m);
+    if (!rounds.has(k)) rounds.set(k, { league_id: m.league_id, round: m.round, matches: 0, dates: [], pts: new Map(), hits: 0, tipped: 0 });
+    const r = rounds.get(k); r.matches++; r.dates.push(m.match_date);
+  });
+  yt.forEach(t => {
+    const r = rounds.get(roundKey(byId.get(t.match_id)));
+    r.pts.set(t.user_id, (r.pts.get(t.user_id) || 0) + pts(t));
+    if (t.user_id === userId) { r.tipped++; if (isHit(t)) r.hits++; }
+  });
+  let round = null;
+  rounds.forEach(r => {
+    const sum = round2(r.pts.get(userId) || 0);
+    if (!r.tipped || sum <= 0 || (round && sum <= round.pts)) return;
+    const dates = r.dates.sort();
+    round = {
+      league: leagueName(r.league_id), round: r.round, pts: sum, hits: r.hits, tipped: r.tipped, matches: r.matches,
+      won: sum >= round2(Math.max(...r.pts.values())), dates: dateRangeLabel(dates[0], dates[dates.length - 1]),
+    };
+  });
+
+  // 7. Podsumowanie: punkty i miejsce w roku (ten sam wynik = to samo miejsce)
+  const total = ts => round2(ts.reduce((s, t) => s + pts(t), 0));
+  const myPts = total(mine);
+  const others = players.map(p => byUser.get(p.id)).filter(ts => ts.length);
+  const summary = { points: myPts, hits: hits.length, pos: 1 + others.filter(ts => total(ts) > myPts).length, players: others.length };
+
+  return { year, name: me.name, team, club, player, best, joker, twin, opposite, round, summary };
+}
