@@ -133,7 +133,6 @@ export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
     .sort(byName);
   const offline = profiles.filter(p => p.id !== user.id && !onlineIds.has(p.id) && !isHiddenAccount(p))
     .map(p => ({ id: p.id, name: p.name || "Gracz", team: p.favorite_team })).sort(byName);
-  const stack = others.length ? others : offline;   // nikogo online: przygaszone herby całej ekipy
   const who = others.map(o => o.name);
   const onlineLine = who.length === 0 ? "Poza Tobą nikogo nie ma"
     : who.length === 1 ? `${who[0]} jest online`
@@ -157,12 +156,14 @@ export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
   return (
     <div className="chat-wrap">
       <button className={`chat-head ${others.length ? "" : "quiet"}`} onClick={() => setShowOnline(true)} aria-label={`Kto jest online: ${onlineLine}`}>
-        <span className="ch-stack">
-          {stack.slice(0, 4).map(o => <span className="ch-av" key={o.id}><ClubAvatar favoriteTeam={o.team} name={o.name} size={32} /></span>)}
-          {stack.length > 4 && <span className="ch-more">+{stack.length - 4}</span>}
-        </span>
-        <span className="ch-title">Dziady<svg width="7" height="12" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+        {others.length > 0 && (
+          <span className="ch-stack">
+            {others.slice(0, 3).map(o => <span className="ch-av" key={o.id}><ClubAvatar favoriteTeam={o.team} name={o.name} size={24} /></span>)}
+            {others.length > 3 && <span className="ch-more">+{others.length - 3}</span>}
+          </span>
+        )}
         <span className="ch-sub"><i />{onlineLine}</span>
+        <svg className="ch-chev" width="7" height="12" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {showOnline && (
         <div className="ol-bg" onClick={() => setShowOnline(false)}>
