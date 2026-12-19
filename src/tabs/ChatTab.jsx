@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { supabase } from "../lib";
+import { supabase, plural, isHiddenAccount } from "../lib";
 import { ClubAvatar, Linkify } from "../components";
 
 const PAGE = 100;       // ile wiadomości wczytywać naraz
@@ -7,7 +7,7 @@ const POLL_MS = 10000; // zapasowe sprawdzanie nowych wiadomości, gdy połącze
 const GROUP_GAP_MS = 10 * 60 * 1000; // przerwa, po której wiadomości tej samej osoby to nowa grupa (z własną godziną)
 
 // ── CZAT ──────────────────────────────────────────────────────────────────────
-export default function ChatTab({ user, profile, profiles }) {
+export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -19,6 +19,7 @@ export default function ChatTab({ user, profile, profiles }) {
   const latestRef = useRef(null);  // czas najnowszej wiadomości na ekranie
   const msgsRef = useRef([]);       // wiadomości na ekranie (dla dociągania i licznika nowych)
   const [unseen, setUnseen] = useState(0); // nowe wiadomości, gdy ktoś czyta starsze
+  const [showOnline, setShowOnline] = useState(false); // karta z listą: kto jest online, a kto nie
 
   // Przewijamy tylko listę wiadomości — strona z belką zostaje na miejscu
   const scrollToBottom = delay => setTimeout(() => {
@@ -124,8 +125,67 @@ export default function ChatTab({ user, profile, profiles }) {
   const grouped = messages.reduce((acc, m) => { const d = fmtD(m.created_at); if (!acc[d]) acc[d] = []; acc[d].push(m); return acc; }, {});
   const getSP = uid => profiles.find(p => p.id === uid);
 
+  // Kto jest teraz w aplikacji (bez Ciebie), alfabetycznie
+  const onlineIds = new Set(onlineUsers.map(u => u.user_id));
+  const byName = (a, b) => a.name.localeCompare(b.name, "pl");
+  const others = onlineUsers.filter(u => u.user_id !== user.id)
+    .map(u => { const p = getSP(u.user_id); return { id: u.user_id, name: p?.name || u.name || "Gracz", team: p?.favorite_team }; })
+    .sort(byName);
+  const offline = profiles.filter(p => p.id !== user.id && !onlineIds.has(p.id) && !isHiddenAccount(p))
+    .map(p => ({ id: p.id, name: p.name || "Gracz", team: p.favorite_team })).sort(byName);
+  const stack = others.length ? others : offline;   // nikogo online: przygaszone herby całej ekipy
+  const who = others.map(o => o.name);
+  const onlineLine = who.length === 0 ? "Poza Tobą nikogo nie ma"
+    : who.length === 1 ? `${who[0]} jest online`
+    : who.length === 2 ? `${who[0]} i ${who[1]} są online`
+    : `${who[0]}, ${who[1]} i jeszcze ${who.length - 2} ${plural(who.length - 2, "osoba", "osoby", "osób")}`;
+
+  useEffect(() => {
+    if (!showOnline) return undefined;
+    const k = e => { if (e.key === "Escape") setShowOnline(false); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [showOnline]);
+  const person = (o, on, me) => (
+    <div className="ol-row" key={o.id}>
+      <span className="con-av"><ClubAvatar favoriteTeam={o.team} name={o.name} size={38} />{on && <i />}</span>
+      <div className="ol-tx"><b>{o.name}{me && <span className="ol-me">Ty</span>}</b><span>{o.team || "Bez klubu"}</span></div>
+      {on && <span className="ol-on">online</span>}
+    </div>
+  );
+
   return (
     <div className="chat-wrap">
+      <button className={`chat-head ${others.length ? "" : "quiet"}`} onClick={() => setShowOnline(true)} aria-label={`Kto jest online: ${onlineLine}`}>
+        <span className="ch-stack">
+          {stack.slice(0, 4).map(o => <span className="ch-av" key={o.id}><ClubAvatar favoriteTeam={o.team} name={o.name} size={32} /></span>)}
+          {stack.length > 4 && <span className="ch-more">+{stack.length - 4}</span>}
+        </span>
+        <span className="ch-title">Dziady<svg width="7" height="12" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+        <span className="ch-sub"><i />{onlineLine}</span>
+      </button>
+      {showOnline && (
+        <div className="ol-bg" onClick={() => setShowOnline(false)}>
+          <div className="ol-sheet" role="dialog" aria-modal="true" aria-label="Kto jest online" onClick={e => e.stopPropagation()}>
+            <div className="ol-grab" />
+            <div className="ol-top">
+              <div><b>Dziady</b><span>{1 + others.length + offline.length} {plural(1 + others.length + offline.length, "osoba", "osoby", "osób")}</span></div>
+              <button className="ol-x" onClick={() => setShowOnline(false)} aria-label="Zamknij">
+                <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+              </button>
+            </div>
+            <div className="ol-h">Teraz online</div>
+            <div className="ol-grp">
+              {person({ id: user.id, name: profile?.name || "Ty", team: profile?.favorite_team }, true, true)}
+              {others.map(o => person(o, true))}
+            </div>
+            {offline.length > 0 && <>
+              <div className="ol-h">Pozostali</div>
+              <div className="ol-grp off">{offline.map(o => person(o, false))}</div>
+            </>}
+          </div>
+        </div>
+      )}
       <div className="chat-msgs" ref={listRef} onScroll={() => { if (unseen && nearBottom()) setUnseen(0); }}>
         {hasMore && (
           <div style={{ textAlign: "center", margin: "6px 0 4px" }}>
@@ -151,7 +211,12 @@ export default function ChatTab({ user, profile, profiles }) {
                   {first && !isMe && <div className="csnd">{sp?.name || msg.user_name}<span> · {fmt(msg.created_at)}</span></div>}
                   {first && isMe && <div className="ctm">{fmt(msg.created_at)}</div>}
                   <div className={`crow ${isMe ? "me" : ""}`}>
-                    {!isMe && first && <ClubAvatar favoriteTeam={sp?.favorite_team} name={sp?.name || msg.user_name} size={28} />}
+                    {!isMe && first && (
+                      <span className="con-av sm" title={onlineIds.has(msg.user_id) ? "Teraz online" : undefined}>
+                        <ClubAvatar favoriteTeam={sp?.favorite_team} name={sp?.name || msg.user_name} size={28} />
+                        {onlineIds.has(msg.user_id) && <i />}
+                      </span>
+                    )}
                     {!isMe && !first && <div style={{ width: 28, flexShrink: 0 }} />}
                     <div className={`cb ${isMe ? "mine" : "theirs"} ${first ? "head" : ""}`}><Linkify text={msg.content} /></div>
                   </div>
