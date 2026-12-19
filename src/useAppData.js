@@ -147,15 +147,38 @@ export function useAppData(user, profile) {
   }, [showToast]);
 
   // ── REALTIME: kto jest online ───────────────────────────────────────────────
+  // Online = aplikacja otwarta na ekranie. Schowana w tle (inna karta, inna aplikacja, zgaszony ekran)
+  // przestaje się liczyć od razu, a nie dopiero po zerwaniu połączenia.
   useEffect(() => {
     const ch = supabase.channel("presence-online", { config: { presence: { key: user.id } } });
+    const me = { user_id: user.id, name: profile?.name || "Gracz" };
+    let joined = false, shown = null;
+    const update = () => {
+      if (!joined) return;
+      const visible = document.visibilityState === "visible";
+      if (visible === shown) return;
+      shown = visible;
+      (visible ? ch.track({ ...me, online_at: new Date().toISOString() }) : ch.untrack()).catch(() => { shown = null; });
+    };
+    const leave = () => { if (joined) { shown = false; ch.untrack().catch(() => {}); } };
     ch.on("presence", { event: "sync" }, () => {
-      setOnlineUsers(Object.values(ch.presenceState()).map(arr => arr[0]));
+      const seen = new Set();
+      setOnlineUsers(Object.values(ch.presenceState()).map(arr => arr[0])
+        .filter(u => u?.user_id && !seen.has(u.user_id) && seen.add(u.user_id)));
     });
-    ch.subscribe(async status => {
-      if (status === "SUBSCRIBED") await ch.track({ user_id: user.id, name: profile?.name || "Gracz" });
+    ch.subscribe(status => {
+      if (status === "SUBSCRIBED") { joined = true; shown = null; update(); }   // także po ponownym połączeniu
+      else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") joined = false;
     });
-    return () => { supabase.removeChannel(ch); };
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", update);
+    return () => {
+      document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", update);
+      supabase.removeChannel(ch);
+    };
   }, [user.id, profile?.name]);
 
   // ── AKCJE GRACZA ────────────────────────────────────────────────────────────
