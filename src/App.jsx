@@ -234,7 +234,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
             <CouponTab matches={matches} leagues={leagues} profiles={profiles} couponPicks={couponPicks}
               couponParticipants={couponParticipants} couponOdds={couponOdds} userId={user.id} onToggle={actions.toggleCouponPick} onReload={actions.reloadCoupon} />
           )}
-          {tab === "chat" && <ChatTab user={user} profile={profile} profiles={profiles} />}
+          {tab === "chat" && <ChatTab user={user} profile={profile} profiles={profiles} onlineUsers={onlineUsers} />}
           {tab === "more" && !moreView && (
             <>
               <div className="sh">Więcej</div>
