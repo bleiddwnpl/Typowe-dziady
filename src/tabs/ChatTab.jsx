@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { supabase, plural, isHiddenAccount } from "../lib";
 import { ClubAvatar, Linkify } from "../components";
 
@@ -19,6 +20,8 @@ export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
   const latestRef = useRef(null);  // czas najnowszej wiadomości na ekranie
   const msgsRef = useRef([]);       // wiadomości na ekranie (dla dociągania i licznika nowych)
   const [unseen, setUnseen] = useState(0); // nowe wiadomości, gdy ktoś czyta starsze
+  const [slot, setSlot] = useState(null);   // miejsce w górnej belce na „kto jest online”
+  useEffect(() => setSlot(document.getElementById("top-slot")), []);
   const [showOnline, setShowOnline] = useState(false); // karta z listą: kto jest online, a kto nie
 
   // Przewijamy tylko listę wiadomości — strona z belką zostaje na miejscu
@@ -134,10 +137,10 @@ export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
   const offline = profiles.filter(p => p.id !== user.id && !onlineIds.has(p.id) && !isHiddenAccount(p))
     .map(p => ({ id: p.id, name: p.name || "Gracz", team: p.favorite_team })).sort(byName);
   const who = others.map(o => o.name);
-  const onlineLine = who.length === 0 ? "Poza Tobą nikogo nie ma"
-    : who.length === 1 ? `${who[0]} jest online`
-    : who.length === 2 ? `${who[0]} i ${who[1]} są online`
-    : `${who[0]}, ${who[1]} i jeszcze ${who.length - 2} ${plural(who.length - 2, "osoba", "osoby", "osób")}`;
+  const onlineLine = who.length === 0 ? "Tylko Ty online"
+    : who.length === 1 ? `${who[0]} online`
+    : who.length === 2 ? `${who[0]} i ${who[1]} online`
+    : `${who[0]}, ${who[1]} i ${who.length - 2} online`;
 
   useEffect(() => {
     if (!showOnline) return undefined;
@@ -155,7 +158,7 @@ export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
 
   return (
     <div className="chat-wrap">
-      <button className={`chat-head ${others.length ? "" : "quiet"}`} onClick={() => setShowOnline(true)} aria-label={`Kto jest online: ${onlineLine}`}>
+      {slot && createPortal(<button className={`chat-head ${others.length ? "" : "quiet"}`} onClick={() => setShowOnline(true)} aria-label={`Kto jest online: ${onlineLine}`}>
         {others.length > 0 && (
           <span className="ch-stack">
             {others.slice(0, 3).map(o => <span className="ch-av" key={o.id}><ClubAvatar favoriteTeam={o.team} name={o.name} size={24} /></span>)}
@@ -164,7 +167,7 @@ export default function ChatTab({ user, profile, profiles, onlineUsers = [] }) {
         )}
         <span className="ch-sub"><i />{onlineLine}</span>
         <svg className="ch-chev" width="7" height="12" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </button>
+      </button>, slot)}
       {showOnline && (
         <div className="ol-bg" onClick={() => setShowOnline(false)}>
           <div className="ol-sheet" role="dialog" aria-modal="true" aria-label="Kto jest online" onClick={e => e.stopPropagation()}>

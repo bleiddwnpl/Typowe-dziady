@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { PICK_LABELS, buildRoundSummary, plural, dayLabel, dateRangeLabel, buildMonthDziad, previousMonthKey, warsawNowKey, DZIAD_DAYS,
-  JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend, isMatchLocked, groupFinishedRounds, hasPred, predLabel } from "../lib";
+  JOKER_MULT, jokerFor, jokerWeekend, jokerWin, jokerLoss, currentCouponWeekend, isMatchLocked, groupFinishedRounds, hasPred, predLabel, shortTeam } from "../lib";
 import { TeamLogo, ClubAvatar, PollCard, MatchCard, PickReveal, SpecialMatchCard, JokerCard } from "../components";
 
 // Punkty w krótkim zapisie: +2.10, −2.10, 0
@@ -16,7 +16,7 @@ function FinishedDetail({ match, tip, tips, profiles, userId }) {
         {["home", "draw", "away"].map(pick => (
           <button key={pick} className={`odd ${pick === match.result ? "ok" : tip?.pick === pick ? "no" : ""}`} disabled>
             <div className="ol">{PICK_LABELS[pick]}</div>
-            <div className="ov" style={{ color: pick === match.result ? "var(--win)" : "rgba(var(--ink-rgb),0.3)" }}>{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
+            <div className="ov" style={{ color: pick === match.result ? "var(--win)" : "var(--ink-3)" }}>{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
             {jk && tip.pick === pick && <span className="jk-x" style={isCor ? undefined : { filter: "grayscale(1)", opacity: 0.6 }}>×{JOKER_MULT}</span>}
           </button>
         ))}
@@ -100,8 +100,8 @@ function FinishedMatches({ matches, myTip, tips, profiles, userId }) {
   return (
     <div className="fin">
       <button className="fin-toggle" onClick={() => setOpen(p => !p)} aria-expanded={open}>
-        <span>📁 Zakończone mecze ({matches.length})</span>
-        <span className="fin-hint">{open ? "▲ Ukryj" : "▼ Pokaż"}</span>
+        <span>Zakończone mecze ({matches.length})</span>
+        <span className="fin-hint">{open ? "Schowaj" : "Pokaż"}</span>
       </button>
       {open && groups.map((g, i) => (
         <FinishedRound key={g.round} group={g} startOpen={i === 0} myTip={myTip} tips={tips} profiles={profiles} userId={userId} />
@@ -118,24 +118,20 @@ const kickoffShort = m => `${WD_SHORT[new Date(`${m.match_date}T12:00:00Z`).getU
 // w którym mecze z Twoim typem podświetlają się na złoto i wystarczy dotknąć jednego.
 function JokerBar({ tip, match, canPick, onPick }) {
   const [open, setOpen] = useState(false);
-  // Joker jeszcze w ręce: pełny pasek z dużą kartą
+  // Joker jeszcze w ręce: karta wystająca z kafelka obok „Strzelaj”
   if (!tip) return (
-    <div className="jk-bar">
-      <JokerCard size="lg" />
-      <div><div className="t">Joker na ten weekend</div>
-        <div className="s">{canPick ? <>Trafisz: <b>×{JOKER_MULT}</b> punkty. Pudło: minus kurs.</> : <>Obstaw mecz, a potem wybierz go dla jokera.</>}</div>
-        {canPick && <button className="jk-cta" onClick={onPick}>Wybierz mecz ›</button>}</div>
-      <span className="tag">1 do zagrania</span>
-    </div>
+    <button className="jk-tile" onClick={onPick} disabled={!canPick} aria-label={canPick ? "Zagraj jokera: trafienie razy trzy, pudło minus kurs" : "Joker: najpierw wytypuj mecz z tego weekendu"}>
+      <JokerCard size="lg" /><span>Joker</span>
+    </button>
   );
   // Joker zagrany: jedna linia
-  const label = `${match.home} – ${match.away}`;
+  const label = `${shortTeam(match.home)} – ${shortTeam(match.away)}`;
   const win = jokerWin(match, tip.pick).toFixed(2), loss = jokerLoss(match, tip.pick).toFixed(2);
   const finished = match.status === "finished";
   const hit = finished && tip.pick === match.result;
   const locked = !finished && isMatchLocked(match);
   const movable = !finished && !locked && canPick;
-  const title = finished ? (hit ? "Joker trafiony" : "Joker spalony") : locked ? "Joker w grze" : "Joker";
+  const title = finished ? (hit ? "Joker trafiony" : "Joker spalony") : locked ? "Joker w grze" : "";
   const value = finished
     ? (hit ? <b className="w">+{win}</b> : <b className="l">−{loss}</b>)
     : <><b className="w">+{win}</b><span>/</span><b className="l">−{loss}</b></>;
@@ -149,9 +145,9 @@ function JokerBar({ tip, match, canPick, onPick }) {
       onClick={() => (movable ? onPick() : setOpen(o => !o))} aria-expanded={movable ? undefined : open}>
       <span className="row">
         <JokerCard size="sm" dim={finished && !hit} />
-        <span className="t"><span className="k">{title}:</span> <span className="p" title="Twój typ">{PICK_LABELS[tip.pick]}</span> {label}</span>
+        <span className="t">{title && <><span className="k">{title}:</span> </>}<span className="p" title="Twój typ">{PICK_LABELS[tip.pick]}</span> {label}</span>
         <span className="v">{value}</span>
-        {movable ? <span className="chg">Przenieś ›</span> : <span className="ch" aria-hidden="true">{open ? "▴" : "▾"}</span>}
+        {movable ? <span className="chg">Przenieś</span> : <span className="ch" aria-hidden="true">{open ? "▴" : "▾"}</span>}
       </span>
       {open && !movable && <span className="s">{detail}</span>}
     </button>
@@ -163,22 +159,14 @@ function JokerBar({ tip, match, canPick, onPick }) {
 const isDismissed = key => { try { return localStorage.getItem(key) === "1"; } catch { return false; } };
 const dismiss = key => { try { localStorage.setItem(key, "1"); } catch { /* brak dostępu do pamięci przeglądarki */ } };
 
-// Jeden cienki pasek nad meczami; po dotknięciu rozwija pełne karty
-function Announcements({ items }) {
-  const [open, setOpen] = useState(false);
+// Przycisk w nagłówku kolejki; po dotknięciu pod nagłówkiem pojawiają się pełne karty
+function NewsButton({ items, open, onToggle }) {
   if (items.length === 0) return null;
-  const cta = items.some(i => i.cta);
   return (
-    <div className={`ann ${open ? "open" : ""}`}>
-      <button className="ann-bar" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <span className="ann-ic" aria-hidden="true">{items.slice(0, 3).map(i => <i key={i.key}>{i.icon}</i>)}</span>
-        <span className="ann-txt">{open ? (items.length === 1 ? "Ogłoszenie" : `Ogłoszenia (${items.length})`) : items[0].short}</span>
-        {!open && items.length > 1 && <span className="ann-more">+{items.length - 1}</span>}
-        {!open && cta && <span className="ann-dot" aria-label="Czeka na Twój głos" />}
-        <span className="ann-chev">{open ? "Zwiń ▴" : "▾"}</span>
-      </button>
-      {open && <div className="ann-body">{items.map(i => <div key={i.key}>{i.node}</div>)}</div>}
-    </div>
+    <button className="news" onClick={onToggle} aria-expanded={open}>
+      {open ? "Schowaj" : "Nowości"}
+      {!open && items.some(i => i.cta) && <span className="d" aria-label="Czeka na Twój głos" />}
+    </button>
   );
 }
 
@@ -201,7 +189,7 @@ function MonthDziad({ dziad, userId, onHide }) {
         <div className="min0">
           <div className="dz-name">
             {dziad.dziady.map(r => r.profile.name).join(", ")}
-            {dziad.dziady.some(r => r.profile.id === userId) && <span className="lbme" style={{ marginLeft: 8 }}>TY</span>}
+            {dziad.dziady.some(r => r.profile.id === userId) && <span className="lbme" style={{ marginLeft: 8 }}>Ty</span>}
           </div>
           <div className="dz-det">
             {dziad.byAvg ? <>{main.avg.toFixed(2)} pkt na typ {dziad.inMonth}</> : <>{main.pts.toFixed(2)} pkt {dziad.inMonth}</>}
@@ -215,7 +203,7 @@ function MonthDziad({ dziad, userId, onHide }) {
           <div key={r.profile.id} className="rs-row">
             <ClubAvatar favoriteTeam={r.profile.favorite_team} name={r.profile.name} size={28} />
             <div className="grow">
-              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme ml6">TY</span>}</div>
+              <div className="rs-name">{r.profile.name}{r.profile.id === userId && <span className="lbme ml6">Ty</span>}</div>
               <div className="rs-det">{r.correct} z {r.tips} trafionych</div>
             </div>
             <div className="rs-val c-ink">{val(r)}</div>
@@ -254,7 +242,7 @@ function RoundSummary({ summary, userId, onHide }) {
           <div className="rs-pos">{x.pos === 1 ? "⭐" : x.pos}</div>
           <ClubAvatar favoriteTeam={x.profile.favorite_team} name={x.profile.name} size={30} />
           <div className="grow">
-            <div className="rs-name">{x.profile.name}{x.profile.id === userId && <span className="lbme ml6">TY</span>}</div>
+            <div className="rs-name">{x.profile.name}{x.profile.id === userId && <span className="lbme ml6">Ty</span>}</div>
             <div className="rs-det">{x.correct} z {matchCount} trafionych</div>
           </div>
           <div className="rs-val" style={{ color: x.pos === 1 ? "var(--gold)" : "var(--ink)" }}>{x.pts.toFixed(2)}</div>
@@ -289,8 +277,9 @@ function RoundSummary({ summary, userId, onHide }) {
 }
 
 // ── ZAKŁADKA MECZE ────────────────────────────────────────────────────────────
-export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [], pollVotes = [], userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onJoker, onLocked, missingCount, allMatches = [] }) {
+export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [], pollVotes = [], userId, onVote, upcoming, finished, tips, tipStats, profiles, myTip, onTip, onShoot, onJoker, onLocked, missingCount, allMatches = [] }) {
   const [, refresh] = useState(0);   // po schowaniu ogłoszenia
+  const [newsOpen, setNewsOpen] = useState(false);
   const summary = useMemo(
     () => buildRoundSummary([...upcoming, ...finished], tips, profiles),
     [upcoming, finished, tips, profiles]
@@ -332,7 +321,7 @@ export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [
     : null;
   const pickBanner = picking && (
     <div className="jk-mode" role="status">
-      <JokerCard size="xs" />{jokerTip ? "Gdzie przenieść jokera?" : "Wybierz mecz dla jokera"}
+      <JokerCard size="xs" /><span>{jokerTip ? "Gdzie przenieść jokera?" : "Wybierz mecz dla jokera"}<small>Trafienie razy trzy, pudło minus kurs</small></span>
       <button onClick={() => setPicking(false)}>Anuluj</button>
     </div>
   );
@@ -391,38 +380,48 @@ export default function MatchesTab({ activeLg, leaguePolls = [], pollOptions = [
     });
   });
 
+  const news = <NewsButton items={announcements} open={newsOpen} onToggle={() => setNewsOpen(o => !o)} />;
+  const newsBody = newsOpen && announcements.length > 0 && <div className="news-body">{announcements.map(i => <div key={i.key}>{i.node}</div>)}</div>;
+
   return (
     <>
-      <Announcements items={announcements} />
+      {/* Nagłówek kolejki: zakres dat i nowości (Dziad miesiąca, podsumowanie kolejki, ankiety) */}
+      <div className="rh">
+        <div>{upcoming.length > 0
+          ? <><b>{rounds.length <= 2 ? rounds.join(" i ") : "Nadchodzące"}</b><span>{dateRangeLabel(sorted[0].match_date, sorted[sorted.length - 1].match_date)}</span></>
+          : <b>{activeLg?.name}</b>}</div>
+        {news}
+      </div>
+      {newsBody}
 
-      {upcoming.length === 0 && finished.length === 0 && leaguePolls.length === 0 && (
+      {upcoming.length === 0 && finished.length === 0 && (
         <div className="empty">
-          <div className="ei">📅</div>
           <div className="et">Brak meczów</div>
-          <div className="es">{activeLg ? `Admin doda mecze ${activeLg.name}` : "Wybierz ligę"}</div>
+          <div className="es">{activeLg ? `Admin doda mecze: ${activeLg.name}` : "Wybierz ligę"}</div>
         </div>
       )}
 
-      {upcoming.length > 0 && <>
-        {/* Joker nad numerem kolejki, pod nim nagłówek kolejki i mecze pogrupowane po dniach (godzina jest na karcie) */}
-        {/* W trybie wyboru pasek jokera zastępuje złoty pasek z „Anuluj” */}
-        {picking ? pickBanner : jokerBar}
-        <div className="up-head">
-          <b>{rounds.length <= 2 ? rounds.join(" i ") : "Nadchodzące"}</b>
-          <span>
-            {dateRangeLabel(sorted[0].match_date, sorted[sorted.length - 1].match_date)}
-            {missingCount > 0 && <> · <i>{missingCount} bez typu</i></>}
-          </span>
-        </div>
-        {days.map(([day, ms]) => (
-          <div key={day}>
-            <div className="up-day">{dayLabel(day)}</div>
-            {ms.map(card)}
+      {picking ? pickBanner : (
+        <>
+          <div className="acts">
+            {upcoming.some(m => !m.special && !isMatchLocked(m)) && (
+              <button className="go-shoot" onClick={onShoot}>
+                <span className="bl" aria-hidden="true" />
+                <b>Strzelaj<small>{missingCount > 0 ? `${missingCount} ${plural(missingCount, "mecz", "mecze", "meczów")} bez typu` : "Komplet typów"}</small></b>
+              </button>
+            )}
+            {!jokerTip && jokerBar}
           </div>
-        ))}
-      </>}
+          {jokerTip && jokerBar}
+        </>
+      )}
+      {days.map(([day, ms]) => (
+        <div key={day}>
+          <div className="dayh">{dayLabel(day).replace(" · ", ", ")}</div>
+          <div className="day duels">{ms.map(card)}</div>
+        </div>
+      ))}
 
-      {upcoming.length === 0 && jokerBar}
       {finished.length > 0 && <FinishedMatches matches={finished} myTip={myTip} tips={tips} profiles={profiles} userId={userId} />}
     </>
   );

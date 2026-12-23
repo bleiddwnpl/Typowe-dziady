@@ -202,8 +202,8 @@ export function useAppData(user, profile) {
     return true;
   };
 
-  // pred = { home, away } — dokładny wynik w meczu specjalnym (1/X/2 wynika z niego)
-  const placeTip = async (matchId, pick, pred = null) => {
+  // pred = { home, away } — dokładny wynik w meczu specjalnym (1/X/2 wynika z niego). quiet = bez dymka (strzał pokazuje wynik na boisku)
+  const placeTip = async (matchId, pick, pred = null, quiet = false) => {
     const match = matches.find(m => m.id === matchId);
     if (!match || isMatchLocked(match)) { showToast("⛔ Typowanie zamknięte"); return false; }
     const mine = tips.find(t => t.user_id === user.id && t.match_id === matchId);
@@ -220,7 +220,7 @@ export function useAppData(user, profile) {
       return [...prev, data];
     });
     const odds = parseFloat(match[`odds_${pick}`]);
-    showToast(pred
+    if (!quiet) showToast(pred
       ? `Typ: ${pred.home}:${pred.away} · dokładny wynik +${(odds * SPECIAL_EXACT_MULT).toFixed(2)} pkt`
       : data.joker
         ? `Typ: ${PICK_LABELS[pick]} z jokerem · +${jokerWin(match, pick).toFixed(2)} albo −${jokerLoss(match, pick).toFixed(2)} pkt`

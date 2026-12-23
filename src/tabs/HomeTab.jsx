@@ -125,6 +125,7 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
   const [txt, setTxt] = useState("");
   const [ask, setAsk] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [write, setWrite] = useState(false);
   const shown = open ? list : list.slice(-2);
   const me = byId.get(userId);
   const send = async () => {
@@ -134,11 +135,12 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
     setBusy(false);
   };
   const n = list.length;
+  if (n === 0 && !write) return <div className="hm-cpanel bare"><button className="hm-cbtn" onClick={() => setWrite(true)}>Skomentuj</button></div>;
   return (
     <div className="hm-cpanel">
       {n > 0 && (
         <div className="hm-chead">
-          <span className="cap">💬 Komentarze · {n}</span>
+          <span className="cap">{n} {plural(n, "komentarz", "komentarze", "komentarzy")}</span>
           {n > 2 && <button className="hm-allc" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? "Zwiń" : `Pokaż wszystkie (${n})`}</button>}
         </div>
       )}
@@ -163,7 +165,7 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
       )}
       <div className="hm-cform">
         <ClubAvatar favoriteTeam={me?.favorite_team} name={me?.name || ""} size={28} />
-        <input className="cin" value={txt} maxLength={COMMENT_MAX} onChange={e => setTxt(e.target.value)}
+        <input className="cin" value={txt} autoFocus={write} maxLength={COMMENT_MAX} onChange={e => setTxt(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter") send(); }} placeholder={n ? "Odpisz…" : "Skomentuj jako pierwszy…"} aria-label="Komentarz" />
         {txt.trim() && <button className="csend" disabled={busy} onClick={send} aria-label="Wyślij komentarz">➤</button>}
       </div>
@@ -175,7 +177,7 @@ function Comments({ list, byId, userId, isAdmin, onAdd, onRemove }) {
 function FeedCard({ head, pinned, share, menu, children, comments }) {
   return (
     <div className={`hm-post ${pinned ? "pin" : ""} ${share ? "share" : ""}`}>
-      <div className="hm-ph">{head}{pinned && <span className="pin">📌 Przypięte</span>}{menu}</div>
+      <div className="hm-ph">{head}{pinned && <span className="pin">Przypięte</span>}{menu}</div>
       {children}
       {comments}
     </div>
@@ -334,11 +336,11 @@ function Board({ user, profile, profiles, notify }) {
       <FeedCard key={p.id} pinned={p.pinned} share={share}
         head={share ? <>
           <ClubAvatar favoriteTeam={a?.favorite_team} name={name} size={24} />
-          <div className="hm-share"><b>{name}</b>{a?.is_admin && <span className="badge">ADMIN</span>} udostępnia · {postTimeLabel(p.created_at)}</div>
+          <div className="hm-share"><b>{name}</b>{a?.is_admin && <span className="badge">Admin</span>} udostępnia · {postTimeLabel(p.created_at)}</div>
         </> : <>
           <ClubAvatar favoriteTeam={a?.favorite_team} name={name} size={40} />
           <div className="min0">
-            <div className="who">{name}{a?.is_admin && <span className="badge">ADMIN</span>}</div>
+            <div className="who">{name}{a?.is_admin && <span className="badge">Admin</span>}</div>
             <div className="when">{a?.favorite_team && <>{a.favorite_team} · </>}{postTimeLabel(p.created_at)}</div>
           </div>
         </>}

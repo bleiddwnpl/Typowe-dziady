@@ -2,9 +2,11 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase, LEAGUE_LOGOS, buildLeaderboard, buildRoundStars, buildRankChanges, buildRankChangesSince, buildAllRoundStars, isMatchLocked, AUTH_LINK, recoveryFlag, isHiddenAccount,
   buildWrapped, wrappedYear, wrappedPopupOn, warsawNowKey } from "./lib";
 import { css } from "./styles";
-import { ClubAvatar, TeamPicker, NavIcon, PitchMark, NickEditor, PasswordEditor } from "./components";
+import { getTheme, setTheme } from "./theme";
+import { ClubAvatar, TeamPicker, NavIcon, NickEditor, PasswordEditor } from "./components";
 import { useAppData } from "./useAppData";
 import { useChatUnread } from "./useChatUnread";
+import Shoot, { introPending } from "./Shoot";
 import AuthScreen, { NewPasswordScreen } from "./AuthScreen";
 import ErrorBoundary from "./ErrorBoundary";
 import Wrapped, { WrappedInvite } from "./Wrapped";
@@ -24,6 +26,42 @@ const wrappedStore = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* tryb prywatny: okno pokaże się ponownie */ } },
 };
 
+// ── WYBÓR LIGI: herby w jednym rzędzie, wybrana liga z nazwą ──────────────────
+// all = pierwsza pozycja „Wszystkie” (Tabela). missing = ile meczów bez Twojego typu.
+function LeagueChips({ leagues, value, onPick, missing, all }) {
+  return (
+    <div className="lgc" role="tablist" aria-label="Liga">
+      {all && <button role="tab" aria-selected={value === "all"} className={value === "all" ? "on" : ""} onClick={() => onPick("all")}><span className="tx">Wszystkie</span></button>}
+      {leagues.map(l => {
+        const on = value === l.id, n = missing?.[l.id] || 0;
+        return (
+          <button key={l.id} role="tab" aria-selected={on} aria-label={n ? `${l.name}, ${n} bez typu` : l.name} className={on ? "on" : ""}
+            onClick={e => { onPick(l.id); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }}>
+            <span className="ic"><img src={LEAGUE_LOGOS[l.name]} alt="" onError={e => { e.target.style.opacity = "0.2"; }} /></span>
+            {on && <span className="t">{l.name}</span>}
+            {n > 0 && <span className="n">{n}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ThemeRow() {
+  const [t, setT] = useState(getTheme);
+  const pick = v => { setTheme(v); setT(v); };
+  return (
+    <div className="look-row">Wygląd
+      <div className="sg" role="group" aria-label="Wygląd">
+        {[["auto", "Auto"], ["light", "Jasny"], ["dark", "Ciemny"]].map(([v, l]) => <button key={v} className={t === v ? "on" : ""} aria-pressed={t === v} onClick={() => pick(v)}>{l}</button>)}
+      </div>
+    </div>
+  );
+}
+
+const TITLES = { matches: "Mecze", leaderboard: "Tabela", coupons: "Kupony", chat: "Czat", more: "Ty" };
+const VIEW_TITLES = { stats: "Statystyki", rules: "Regulamin", nick: "Twój nick", password: "Zmiana hasła", admin: "Panel admina" };
+
 function Splash({ label }) {
   return (
     <>
@@ -39,16 +77,20 @@ function Splash({ label }) {
 // ── GŁÓWNA APLIKACJA ──────────────────────────────────────────────────────────
 function MainApp({ user, profile: initialProfile, onLogout }) {
   const [profile, setProfile] = useState(initialProfile);
-  const [tab, setTab] = useState("home");   // "home" = Start; "matches" = typowanie wybranej ligi (wejście z ikony ligi)
+  const [tab, setTab] = useState("home");   // home | matches | leaderboard | coupons | chat | more (= „Ty”, wejście z awatara)
   const [activeLeague, setActiveLeague] = useState(null);
   const [showTeamPicker, setShowTeamPicker] = useState(false);
   const [moreView, setMoreView] = useState(null); // null | "stats" | "nick" | "password" | "rules" | "admin"
   const [lbScope, setLbScope] = useState("all");   // Tabela: "all" = wszystkie ligi, "league" = wybrana liga
   const [wrapInvite, setWrapInvite] = useState(false);
   const [wrapOpen, setWrapOpen] = useState(false);
+  const [shootLeague, setShootLeague] = useState(null);   // seria strzałów na cały ekran (mecze jednej ligi)
+  const [intro, setIntro] = useState(introPending);       // wejście na stadion, raz na otwarcie aplikacji
 
   const data = useAppData(user, profile);
   const { leagues, matches, tips, tipStats, profiles, polls, pollOptions, pollVotes, loading, toast, onlineUsers, couponPicks, couponParticipants, couponOdds, actions } = data;
+
+  useEffect(() => { if (!intro || loading) return undefined; const t = setTimeout(() => setIntro(false), 3600); return () => clearTimeout(t); }, [intro, loading]); // eslint-disable-line
 
   // Domyślnie pierwsza liga
   useEffect(() => {
@@ -96,7 +138,7 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
     if (loading || !hasWrapped || !wrappedPopupOn(today)) return undefined;
     const v = wrappedStore.get(wrappedStore.key(wrapYear, user.id));
     if (v === "seen" || v === `later:${today}`) return undefined;
-    const t = setTimeout(() => setWrapInvite(true), 1200);
+    const t = setTimeout(() => setWrapInvite(true), 4200);
     return () => clearTimeout(t);
   }, [loading, hasWrapped, wrapYear, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const openWrapped = () => { wrappedStore.set(wrappedStore.key(wrapYear, user.id), "seen"); setWrapInvite(false); setWrapOpen(true); };
@@ -113,10 +155,17 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
     return out;
   }, [matches, tips, tipStats, user.id]); // eslint-disable-line
 
-  // Kafelki w nagłówku pokazują to samo, co tabela pod nimi (ogólna albo ligi)
-  const statLb = overall || tab === "home" ? lbAll : lb;
-  const me = statLb.find(u => u.id === user.id);
-  const myRank = statLb.findIndex(u => u.id === user.id) + 1;
+  // Najbliższy mecz bez mojego typu (prowadzi prosto do jego ligi)
+  const missingTotal = Object.values(missingByLeague).reduce((a, b) => a + b, 0);
+  const nextMatch = useMemo(() => {
+    const mine = new Set(tips.filter(t => t.user_id === user.id).map(t => t.match_id));
+    return matches.filter(m => m.status === "upcoming" && !isMatchLocked(m) && !mine.has(m.id))
+      .sort((a, b) => `${a.match_date}T${a.match_time}`.localeCompare(`${b.match_date}T${b.match_time}`))[0] || null;
+  }, [matches, tips, tipStats, user.id]); // eslint-disable-line
+
+  // Moje miejsce i punkty ze wszystkich lig (namalowane na murawie na Starcie)
+  const myRank = lbAll.findIndex(u => u.id === user.id) + 1;
+  const me = lbAll[myRank - 1];
   const activeLg = leagues.find(l => l.id === activeLeague);
   const myTip = id => tips.find(t => t.user_id === user.id && t.match_id === id);
 
@@ -133,99 +182,84 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
   const tabs = [
     { key: "home", label: "Start" },
     { key: "leaderboard", label: "Tabela" },
+    { key: "matches", label: "Mecze", badge: missingTotal, badgeLabel: `${missingTotal} bez typu`, ball: true },
     { key: "coupons", label: "Kupony" },
-    { key: "chat", label: "Czat" },
-    { key: "more", label: "Więcej" },
+    { key: "chat", label: "Czat", badge: unread, badgeLabel: `${unread} nieprzeczytanych` },
   ];
 
   const openTab = key => { setTab(key); if (key !== "more") setMoreView(null); };
-  // Ikona ligi albo kafelek na Starcie → typowanie tej ligi
-  const openLeague = id => { setActiveLeague(id); setTab("matches"); setMoreView(null); };
+  // Liga, w której czeka najbliższy mecz bez typu
+  const openTipping = () => { if (nextMatch) setActiveLeague(nextMatch.league_id); openTab("matches"); };
 
-  // Każda zakładka i każdy ekran z „Więcej” zaczyna się od góry
+  // Każda zakładka i każdy ekran z „Ty” zaczyna się od góry
   useEffect(() => { window.scrollTo(0, 0); }, [tab, moreView]);
 
-  // Pasek lig: Start (wejście do typowania), mecze ligi, Tabela i Panel admina
-  const showLeagues = tab === "home" || tab === "matches" || tab === "leaderboard" || (tab === "more" && moreView === "admin");
-  // Punkty, pozycja i trafienia: na Starcie ze wszystkich lig, przy meczach i w Tabeli jak w wybranej tabeli
-  const showStats = tab === "home" || tab === "matches" || tab === "leaderboard";
+  const title = tab === "more" && moreView ? VIEW_TITLES[moreView] : TITLES[tab];
 
-  if (loading) return <Splash label="ŁADOWANIE" />;
+  if (loading) return <Splash label="Ładowanie…" />;
 
   return (
     <>
       <style>{css}</style>
-      <div className={`app ${showLeagues ? "" : "no-leagues"} ${showStats ? "" : "no-stats"} ${tab === "chat" ? "chat-mode" : ""}`}>
+      <div className={`app ${tab === "chat" ? "chat-mode" : ""} ${intro && tab === "home" ? "enter" : ""}`}>
         {showTeamPicker && <TeamPicker onSave={saveTeam} onSkip={() => setShowTeamPicker(false)} />}
         {wrapInvite && !showTeamPicker && wrapped && <WrappedInvite year={wrapped.year} name={wrapped.name} onOpen={openWrapped} onLater={laterWrapped} />}
         {wrapOpen && wrapped && <Wrapped data={wrapped} onClose={() => setWrapOpen(false)} />}
 
-        {/* NAGŁÓWEK */}
-        <div className="hdr">
-          <div className="hdr-photo" /><div className="hdr-ov" />
-          <div className="hdr-ct">
-            <div className="hdr-top">
-              <div className="brand">
-                <PitchMark />
-                <div className="logo">TYPOWE <span>DZIADY</span></div>
-              </div>
-              <button className="mepill" onClick={() => setShowTeamPicker(true)} title={onlineUsers.map(u => u.name).join(", ")}>
-                <ClubAvatar favoriteTeam={profile?.favorite_team} name={profile?.name || ""} size={28} />
-                <span className="n">{profile?.name || "Ty"}</span>
-                {onlineUsers.length > 0 && <span className="o"><i />{onlineUsers.length}<span className="w">&nbsp;online</span></span>}
-              </button>
-            </div>
-
-            {showLeagues && (
-              <div className="league-tabs">
-                {leagues.map(l => (
-                  <button key={l.id} className={`league-tab ${activeLeague === l.id && !overall && tab !== "home" ? "active" : ""}`}
-                    onClick={() => { if (tab === "home") return openLeague(l.id); setActiveLeague(l.id); if (tab === "leaderboard") setLbScope("league"); }} title={l.name}>
-                    <img src={LEAGUE_LOGOS[l.name]} alt={l.name} onError={e => { e.target.style.opacity = "0.2"; }} />
-                    {missingByLeague[l.id] > 0 && <div className="lbadge">{missingByLeague[l.id]}</div>}
-                    <div className="ldot" />
+        {/* BELKA: tytuł ekranu, kto jest online i wejście do „Ty” (statystyki, regulamin, ustawienia) */}
+        <header className={`top ${tab === "home" ? "over night" : ""}`}>
+          {tab === "home"
+            ? <div className="brand"><h1>Typowe Dziady</h1></div>
+            : <>
+                {tab === "more" && moreView && (
+                  <button className="bk" onClick={() => setMoreView(null)} aria-label="Wstecz">
+                    <svg width="11" height="19" viewBox="0 0 11 19" fill="none" aria-hidden="true"><path d="M9 2 2 9.5 9 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   </button>
-                ))}
-              </div>
-            )}
-
-            {showStats && (
-              <div className="stats">
-                {[
-                  { label: "Punkty", value: (me?.points || 0).toFixed(2), b: true },
-                  { label: "Pozycja", value: myRank > 0 ? `#${myRank}` : "–" },
-                  { label: "Trafione", value: me?.correct || 0 },
-                ].map(s => (
-                  <div key={s.label} className="sbox">
-                    <div className="slbl">{s.label}</div>
-                    <div className={`sval ${s.b ? "b" : ""}`}>{s.value}</div>
-                  </div>
-                ))}
-              </div>
-            )}
+                )}
+                <h1>{title}</h1>
+              </>}
+          <div className="slot" id="top-slot">
+            {tab !== "chat" && onlineUsers.length > 0 && <span className="on" title={onlineUsers.map(u => u.name).join(", ")}><i />{onlineUsers.length} online</span>}
           </div>
-        </div>
+          <button className={`me ${tab === "more" ? "on2" : ""}`} onClick={() => { setMoreView(null); setTab("more"); }} aria-label="Ty: statystyki, regulamin i ustawienia">
+            <ClubAvatar favoriteTeam={profile?.favorite_team} name={profile?.name || ""} size={36} />
+          </button>
+        </header>
+
+        {tab === "home" && (
+          <ErrorBoundary inline>
+            <Shoot home intro={intro} matches={matches} tips={tips} tipStats={tipStats} leagues={leagues} userId={user.id} onTip={actions.placeTip}
+              rank={myRank} points={me?.points || 0} count={lbAll.length} onSpecial={openTipping} />
+          </ErrorBoundary>
+        )}
+        {shootLeague && tab === "matches" && (
+          <Shoot matches={matches.filter(m => m.league_id === shootLeague)} tips={tips} tipStats={tipStats} leagues={leagues} userId={user.id} onTip={actions.placeTip}
+            onSpecial={() => setShootLeague(null)} onClose={() => setShootLeague(null)} />
+        )}
 
         {/* ZAKŁADKI — błąd w jednej zakładce nie wyłącza reszty aplikacji */}
-        <div className="ct">
+        <div className={`ct ${tab === "home" ? "sheet-up" : ""}`}>
           <ErrorBoundary inline key={`${tab}-${moreView}-${activeLeague}`}>
           {tab === "home" && (
-            <HomeTab user={user} profile={profile} profiles={profiles} notify={actions.notify} />
+            <>
+              <HomeTab user={user} profile={profile} profiles={profiles} notify={actions.notify} />
+            </>
           )}
-          {tab === "matches" && (
-            <div className="lg-back">
-              <button className="hm-back" onClick={() => openTab("home")}>‹ Start</button>
-              <span>{activeLg?.name}</span>
-            </div>
+          {(tab === "matches" || (tab === "more" && moreView === "admin")) && (
+            <LeagueChips leagues={leagues} value={activeLeague} onPick={setActiveLeague} missing={tab === "matches" ? missingByLeague : null} />
+          )}
+          {tab === "leaderboard" && (
+            <LeagueChips leagues={leagues} all value={overall ? "all" : activeLeague}
+              onPick={v => { if (v === "all") setLbScope("all"); else { setActiveLeague(v); setLbScope("league"); } }} />
           )}
           {tab === "matches" && (
             <MatchesTab activeLg={activeLg} leaguePolls={leaguePolls} pollOptions={pollOptions} pollVotes={pollVotes}
               userId={user.id} onVote={actions.castVote} upcoming={upcoming} finished={finished}
-              tips={tips} tipStats={tipStats} profiles={players} myTip={myTip} onTip={actions.placeTip} onJoker={actions.setJoker}
+              tips={tips} tipStats={tipStats} profiles={players} myTip={myTip} onTip={actions.placeTip} onShoot={() => setShootLeague(activeLeague)} onJoker={actions.setJoker}
               onLocked={actions.refreshMatchTips} missingCount={missingByLeague[activeLeague] || 0} allMatches={matches} />
           )}
           {tab === "leaderboard" && (
-            <LeaderboardTab scope={lbScope} onScope={setLbScope} activeLg={activeLg} userId={user.id} tips={tips}
+            <LeaderboardTab scope={lbScope} activeLg={activeLg} userId={user.id} tips={tips}
               {...(overall
                 ? { lb: lbAll, roundStars: starsAll, rankChanges: changesAll, finished: finishedAll }
                 : { lb, roundStars, rankChanges, finished })} />
@@ -237,20 +271,25 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
           {tab === "chat" && <ChatTab user={user} profile={profile} profiles={profiles} onlineUsers={onlineUsers} />}
           {tab === "more" && !moreView && (
             <>
-              <div className="sh">Więcej</div>
+              <div className="pf">
+                <ClubAvatar favoriteTeam={profile?.favorite_team} name={profile?.name || ""} size={56} />
+                <div><b>{profile?.name}</b><span>{profile?.favorite_team || "Bez klubu"}</span></div>
+              </div>
               <div className="more-menu">
-                {wrapped && <button className="wr-menu" onClick={openWrapped}>🎁 Twój rok {wrapped.year} <span>Wrapped ›</span></button>}
+                {wrapped && <button className="wr-menu" onClick={openWrapped}>Twój rok {wrapped.year} <span>Wrapped ›</span></button>}
                 <button onClick={() => setMoreView("stats")}>Statystyki <span>›</span></button>
                 <button onClick={() => setMoreView("rules")}>Regulamin i nagrody <span>›</span></button>
                 {isAdmin && <button onClick={() => setMoreView("admin")}>Panel admina <span>{activeLg?.name} ›</span></button>}
+              </div>
+              <div className="more-menu">
                 <button onClick={() => setShowTeamPicker(true)}>Ulubiony klub <span>{profile?.favorite_team || "wybierz"} ›</span></button>
                 <button onClick={() => setMoreView("nick")}>Twój nick <span>{profile?.name} ›</span></button>
                 <button onClick={() => setMoreView("password")}>Zmiana hasła <span>›</span></button>
-                <button className="danger" onClick={onLogout}>Wyloguj</button>
+                <ThemeRow />
               </div>
+              <div className="more-menu"><button className="danger" onClick={onLogout}>Wyloguj</button></div>
             </>
           )}
-          {tab === "more" && moreView && <button className="more-back" onClick={() => setMoreView(null)}>‹ Więcej</button>}
           {tab === "more" && moreView === "stats" && <StatsTab profiles={players} tips={tips} matches={matches} leagues={leagues} userId={user.id} />}
           {tab === "more" && moreView === "nick" && (
             <NickEditor profile={profile} profiles={profiles} onSave={async name => {
@@ -268,12 +307,11 @@ function MainApp({ user, profile: initialProfile, onLogout }) {
         </div>
 
         {/* NAWIGACJA */}
-        <nav className="fnav">
+        <nav className="nav">
           {tabs.map(t => (
-            <button key={t.key} className={`fni ${tab === t.key || (t.key === "home" && tab === "matches") ? "on" : ""}`} onClick={() => openTab(t.key)} aria-label={t.label}>
-              <NavIcon name={t.key} />
-              <span className="l">{t.label}</span>
-              {t.key === "chat" && unread > 0 && <span className="nav-badge" aria-label={`${unread} nieprzeczytanych`}>{unread > 9 ? "9+" : unread}</span>}
+            <button key={t.key} className={`${tab === t.key ? "on" : ""} ${t.ball ? "ball" : ""}`} aria-current={tab === t.key ? "page" : undefined} onClick={() => openTab(t.key)}>
+              <span className="ic">{t.ball ? null : <NavIcon name={t.key} />}</span>{t.label}
+              {t.badge > 0 && <span className="nb" aria-label={t.badgeLabel}>{t.badge > 9 ? "9+" : t.badge}</span>}
             </button>
           ))}
         </nav>

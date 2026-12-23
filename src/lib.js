@@ -829,7 +829,7 @@ export const normalizeLink = url => {
 
 // ── DZIADY WRAPPED (podsumowanie roku) ────────────────────────────────────────
 // Od 15 grudnia każdy gracz dostaje swoje podsumowanie roku: okno pokazuje się raz (do końca stycznia),
-// potem podsumowanie zostaje w „Więcej”. Liczą się zakończone mecze danego roku; wszystko liczy przeglądarka.
+// potem podsumowanie zostaje w „Ty”. Liczą się zakończone mecze danego roku; wszystko liczy przeglądarka.
 export const WRAPPED_FROM = "12-15";        // od tego dnia (miesiąc-dzień) jest podsumowanie bieżącego roku
 export const WRAPPED_POPUP_UNTIL = "01-31"; // do tego dnia w nowym roku wyskakuje okno
 export const WRAPPED_MIN_TIPS = 10;         // mniej typów w roku = bez podsumowania
@@ -1019,4 +1019,33 @@ export function buildWrapped({ userId, players, tips, matches, leagues, year }) 
   const summary = { points: myPts, hits: hits.length, pos: 1 + others.filter(ts => total(ts) > myPts).length, players: others.length };
 
   return { year, name: me.name, team, club, player, best, joker, twin, opposite, round, summary };
+}
+
+// ── KRÓTKIE NAZWY KLUBÓW (karty meczów na telefonie) ──────────────────────────
+// Tylko tam, gdzie krótsza nazwa jest jednoznaczna. Reszta zostaje w pełnej wersji.
+const SHORT_TEAMS = {
+  "Raków Częstochowa": "Raków", "Pogoń Szczecin": "Pogoń", "Legia Warszawa": "Legia", "Lech Poznań": "Lech", "Jagiellonia Białystok": "Jagiellonia",
+  "Górnik Zabrze": "Górnik", "Widzew Łódź": "Widzew", "Korona Kielce": "Korona", "Motor Lublin": "Motor", "Piast Gliwice": "Piast", "Zagłębie Lubin": "Zagłębie",
+  "Radomiak Radom": "Radomiak", "Lechia Gdańsk": "Lechia", "Śląsk Wrocław": "Śląsk", "Stal Mielec": "Stal", "Bruk-Bet Termalica Nieciecza": "Termalica",
+  "Wieczysta Kraków": "Wieczysta", "Arka Gdynia": "Arka",
+  "AFC Bournemouth": "Bournemouth", "Brighton & Hove Albion": "Brighton", "Manchester City": "Man City", "Manchester United": "Man United", "Newcastle United": "Newcastle",
+  "Tottenham Hotspur": "Tottenham", "Nottingham Forest": "Nottingham", "Leeds United": "Leeds", "Coventry City": "Coventry", "Hull City": "Hull", "Ipswich Town": "Ipswich",
+  "Wolverhampton Wanderers": "Wolves", "West Ham United": "West Ham", "Leicester City": "Leicester",
+  "Atlético Madrid": "Atlético", "Athletic Bilbao": "Athletic", "Celta Vigo": "Celta", "Deportivo Alavés": "Alavés", "Deportivo La Coruña": "Deportivo", "Racing Santander": "Racing",
+  "Rayo Vallecano": "Rayo", "Real Betis": "Betis",
+  "AC Milan": "Milan", "Inter Milan": "Inter", "AS Roma": "Roma",
+  "Bayern Monachium": "Bayern", "Borussia Dortmund": "Dortmund", "Paris Saint-Germain": "PSG",
+};
+export const shortTeam = name => SHORT_TEAMS[name] || name;
+
+// Rozkład typów w pełnych procentach, który zawsze daje w sumie 100 (reszta trafia tam, gdzie ułamek był największy)
+export function tipShares(stats) {
+  const keys = ["home", "draw", "away"];
+  const total = stats ? keys.reduce((s, k) => s + (stats[k] || 0), 0) : 0;
+  if (!total) return null;
+  const raw = keys.map(k => (100 * (stats[k] || 0)) / total);
+  const out = raw.map(Math.floor);
+  const order = [0, 1, 2].sort((a, b) => (raw[b] - out[b]) - (raw[a] - out[a]));
+  for (let left = 100 - out.reduce((a, b) => a + b, 0), i = 0; left > 0; left--, i++) out[order[i % 3]]++;
+  return { total, home: out[0], draw: out[1], away: out[2] };
 }

@@ -4,9 +4,9 @@ import {
   COUPON_STAKE, STAKE_TAX, WIN_TAX, WIN_TAX_THRESHOLD, couponPayout, zl, money,
   currentCouponWeekend, isCouponOpen, isCouponTest, couponDeadlineKey, couponMatches, weekendLabel,
   buildCoupon, warsawNowKey, plural,
-  couponMatchesById, buildCouponLedger, poolIfWon, firstRealCouponWeekend,
+  couponMatchesById, buildCouponLedger, poolIfWon, firstRealCouponWeekend, shortTeam,
 } from "../lib";
-import { ClubAvatar } from "../components";
+import { ClubAvatar, TeamLogo } from "../components";
 
 const HOW_KEY = "td-coupon-how-collapsed";
 const STATUS = {
@@ -30,7 +30,7 @@ function TestTag({ wk }) {
 }
 
 function HowItWorks() {
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(HOW_KEY) === "1"; } catch { return false; } });
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(HOW_KEY) !== "0"; } catch { return true; } });
   const toggle = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -39,7 +39,7 @@ function HowItWorks() {
   return (
     <div className="cz-card cz-how">
       <button className="cz-how-head" onClick={toggle} aria-expanded={!collapsed}>
-        Jak to działa? <span>{collapsed ? "rozwiń ▼" : "zwiń ▲"}</span>
+        Jak to działa? <span>{collapsed ? "Pokaż" : "Schowaj"}</span>
       </button>
       {!collapsed && (
         <ol>
@@ -64,7 +64,7 @@ function PrizePool({ ledger }) {
     <div className="cz-card cz-pool">
       <div className="cz-pool-head">
         <div>
-          <div className="cz-pool-l">💰 Pula nagród z kuponów</div>
+          <div className="cz-pool-l">Pula nagród z kuponów</div>
           <div className="cz-pool-v">{money(ledger.pool)}<span className="cur">zł</span></div>
         </div>
         {ledger.played > 0 && (
@@ -146,7 +146,7 @@ function CouponCard({ wk, number, coupon, userId, myPicks, profiles, ledger }) {
             <div key={e.match_id} className={`cz-ev ${coupon.killer?.match_id === e.match_id ? "killer" : ""}`}>
               <div className="st">{ICON[e.status]}</div>
               <div className="min0">
-                <div className="m">{e.match.home} – {e.match.away}</div>
+                <div className="m">{shortTeam(e.match.home)} – {shortTeam(e.match.away)}</div>
                 <div className="d">
                   {PICK_LABELS[e.pick]} · {e.voters.length} {plural(e.voters.length, "głos", "głosy", "głosów")}
                   {e.status === "pending" ? ` · ${e.match.match_date.slice(8, 10)}.${e.match.match_date.slice(5, 7)} ${e.match.match_time?.slice(0, 5)}` : ""}
@@ -236,81 +236,70 @@ export default function CouponTab({ matches, leagues, profiles, couponPicks, cou
 
       {open ? (
         <>
-          <div className="cz-card">
-            <div className="cz-hero">
-              <div className="cz-title">Kupon weekendu<TestTag wk={wk} /></div>
-              <div className="cz-sub">Mecze {weekendLabel(wk)} · wszystkie ligi poza LM · stawka {COUPON_STAKE} zł</div>
-              <div className="cz-countdown">
-                <div className="cz-cd"><div className="v">{days}</div><div className="l">{plural(days, "dzień", "dni", "dni")}</div></div>
-                <div className="cz-cd"><div className="v">{String(hours).padStart(2, "0")}</div><div className="l">godz.</div></div>
-                <div className="cz-cd"><div className="v">{String(mins).padStart(2, "0")}</div><div className="l">min</div></div>
-              </div>
-            </div>
-            <div className="cz-meter">
-              <span>Twoje typy: <b>{myPicks.length} z {COUPON_MAX_PICKS}</b></span>
-              <div className="cz-bar"><div style={{ width: `${(myPicks.length / COUPON_MAX_PICKS) * 100}%` }} /></div>
-            </div>
-            <div className="cz-people">
+          <div className="czh turf">
+            <div className="t">Kupon {weekendLabel(wk)}, stawka {COUPON_STAKE} zł<TestTag wk={wk} /></div>
+            <div className="c">Zostało {days > 0 && <>{days} {plural(days, "dzień", "dni", "dni")} </>}{hours} godz.{days === 0 && <> {mins} min</>}</div>
+            <div className="m"><div style={{ width: `${(myPicks.length / COUPON_MAX_PICKS) * 100}%` }} /></div>
+            <div className="r">
+              <span>Twoje typy: <b>{myPicks.length} z {COUPON_MAX_PICKS}</b></span><span className="sp1" />
               {participants.length > 0 ? (
                 <>
-                  <div className="cz-stack">
-                    {participants.slice(0, 6).map(p => {
+                  <span className="cz-stack">
+                    {participants.slice(0, 5).map(p => {
                       const pr = profiles.find(x => x.id === p.user_id);
                       return <ClubAvatar key={p.user_id} favoriteTeam={pr?.favorite_team} name={pr?.name || "?"} size={24} />;
                     })}
-                  </div>
-                  {participants.length} {plural(participants.length, "osoba już dorzuciła", "osoby już dorzuciły", "osób już dorzuciło")} typy
+                  </span>
+                  <span>{participants.length} {plural(participants.length, "osoba", "osoby", "osób")}</span>
                 </>
-              ) : "Nikt jeszcze nie dorzucił typów — bądź pierwszy"}
+              ) : <span>Bądź pierwszy</span>}
             </div>
           </div>
 
-          <PrizePool ledger={ledger} />
-          <HowItWorks />
-
           {available.length === 0 && (
             <div className="empty">
-              <div className="ei">📅</div>
-              <div className="et">Brak meczów na ten weekend</div>
+                            <div className="et">Brak meczów na ten weekend</div>
               <div className="es">Pojawią się tutaj, gdy admin doda mecze.</div>
             </div>
           )}
 
           {days_.map(day => (
             <div key={day.date}>
-              <div className="cz-day">{dayTitle(day.date)}</div>
-              {day.matches.map(m => {
-                const mine = myPickFor(m.id);
-                return (
-                  <div key={m.id} className={`cz-row ${mine ? "picked" : ""}`}>
-                    <div className="cz-rtop">
-                      <span>{leagueName(m.league_id)} · {m.match_time?.slice(0, 5)}</span>
-                      {mine && <span className="mine">✓ Twój typ</span>}
+              <div className="dayh">{dayTitle(day.date)}</div>
+              <div className="day">
+                {day.matches.map(m => {
+                  const mine = myPickFor(m.id);
+                  return (
+                    <div key={m.id} className="czr">
+                      <div className="min0">
+                        <div className="w">{m.match_time?.slice(0, 5)}, {leagueName(m.league_id)}</div>
+                        <div className="tt"><TeamLogo name={m.home} size={18} /><span>{shortTeam(m.home)}</span></div>
+                        <div className="tt"><TeamLogo name={m.away} size={18} /><span>{shortTeam(m.away)}</span></div>
+                      </div>
+                      <div className="cz-os">
+                        {["home", "draw", "away"].map(pick => (
+                          <button key={pick} className={`cz-o ${mine?.pick === pick ? "sel" : ""}`} onClick={() => onToggle(m, pick, wk, COUPON_MAX_PICKS)}
+                            aria-pressed={mine?.pick === pick} aria-label={`${m.home} – ${m.away}, typ ${PICK_LABELS[pick]}`}>
+                            <small>{PICK_LABELS[pick]}</small>{parseFloat(m[`odds_${pick}`]).toFixed(2)}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="cz-teams">{m.home}<small>–</small>{m.away}</div>
-                    <div className="cz-picks">
-                      {["home", "draw", "away"].map(pick => (
-                        <button key={pick} className={`cz-pk ${mine?.pick === pick ? "sel" : ""}`}
-                          onClick={() => onToggle(m, pick, wk, COUPON_MAX_PICKS)} aria-pressed={mine?.pick === pick}>
-                          <span className="t">{PICK_LABELS[pick]}</span>
-                          <span className="v">{parseFloat(m[`odds_${pick}`]).toFixed(2)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           ))}
           {available.length > 0 && <div className="cz-hint">Zmiana typu: dotknij inny kurs. Usunięcie: dotknij ten sam jeszcze raz.</div>}
+          <div className="mt16"><PrizePool ledger={ledger} /></div>
+          <HowItWorks />
         </>
       ) : (
         closedWeekends.includes(wk)
           ? <CouponCard wk={wk} number={numberOf(wk)} coupon={couponFor(wk)} userId={userId} myPicks={myPicks.length} profiles={profiles} ledger={ledger} />
           : (
             <div className="empty">
-              <div className="ei">🧾</div>
-              <div className="et">W ten weekend nikt nie dorzucił typów</div>
+                            <div className="et">W ten weekend nikt nie dorzucił typów</div>
               <div className="es">Kolejna szansa od wtorku — wtedy otworzy się następny weekend.</div>
             </div>
           )

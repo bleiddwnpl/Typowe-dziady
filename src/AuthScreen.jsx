@@ -2,11 +2,11 @@ import { useState } from "react";
 import { supabase, MIN_PASSWORD, passwordErrorText } from "./lib";
 import { css } from "./styles";
 import { PitchMark } from "./components";
+import { StadiumBackdrop } from "./Shoot";
 
 // Adres do kontaktu przy problemach z logowaniem — ustawiany w Vercel jako zmienna środowiskowa VITE_HELP_EMAIL
 const HELP_EMAIL = import.meta.env.VITE_HELP_EMAIL || "";
 // Tapeta w tle ekranu logowania
-const LOGIN_BG = "https://lutrkrahqwumjlsatzzd.supabase.co/storage/v1/object/public/Legia/Sn.jpg";
 
 const ASK_ADMIN = HELP_EMAIL ? "Napisz do admina — adres jest na dole strony." : "Napisz do admina.";
 
@@ -31,10 +31,10 @@ function AuthLayout({ intro, children }) {
   return (
     <>
       <style>{css}</style>
-      <div className="lg-screen">
-        <div className="lg-bg" aria-hidden="true" style={{ backgroundImage: `url('${LOGIN_BG}')` }} />
+      <div className="lg-screen night">
+        <div className="lg-bg" aria-hidden="true"><StadiumBackdrop /></div>
         <main className="lg-main">
-          <div className="lg-brand"><PitchMark />TYPOWE <span>DZIADY</span></div>
+          <div className="lg-brand"><PitchMark />Typowe Dziady</div>
           <div className="lg-space" />
 
           {intro && (

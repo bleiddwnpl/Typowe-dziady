@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss, supabase, MIN_PASSWORD, passwordErrorText , splitLinks } from "./lib";
+import { TEAM_LOGOS, TEAMS_BY_LEAGUE, FEATURED_TEAMS, PICK_LABELS, getAvatar, getTeamsForLeague, getFeaturedTeam, isMatchLocked, plural, formatDate, oddsTrend, normalizeNick, NICK_MIN, NICK_MAX, NICK_DAYS, SPECIAL_EXACT_MULT, SCORE_MAX, scorePick, scoreForPick, hasPred, predLabel, JOKER_MULT, JOKER_IMG, jokerWin, jokerLoss, supabase, MIN_PASSWORD, passwordErrorText, splitLinks, shortTeam, tipShares } from "./lib";
+import { matchColors, inkOn } from "./kits";
 
 // Wspólne elementy interfejsu używane przez kilka zakładek
 
@@ -10,18 +11,18 @@ export function TeamLogo({ name, size = 32 }) {
   if (logo) return (
     <img src={logo} alt={name} style={{ width: size, height: size, objectFit: "contain", flexShrink: 0 }} onError={e => { e.target.style.display = "none"; }} />
   );
-  return <div style={{ width: size, height: size, borderRadius: "50%", background: av.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.38, fontWeight: 700, color: "var(--ink)", flexShrink: 0 }}>{av.initials}</div>;
+  return <div style={{ width: size, height: size, borderRadius: "50%", background: av.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.38, fontWeight: 700, color: "#fff", flexShrink: 0 }}>{av.initials}</div>;
 }
 
 export function ClubAvatar({ favoriteTeam, name, size = 32 }) {
   const av = getAvatar(name);
   const logo = favoriteTeam ? TEAM_LOGOS[favoriteTeam] : null;
   if (logo) return (
-    <div style={{ width: size, height: size, borderRadius: "50%", background: "rgba(0,0,0,0.3)", border: "1.5px solid rgba(var(--accent-rgb),0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+    <div style={{ width: size, height: size, borderRadius: "50%", background: "var(--crest)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
       <img src={logo} alt={favoriteTeam} style={{ width: size * 0.72, height: size * 0.72, objectFit: "contain" }} onError={e => { e.target.style.display = "none"; }} />
     </div>
   );
-  return <div style={{ width: size, height: size, borderRadius: "50%", background: av.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.38, fontWeight: 700, color: "var(--ink)", flexShrink: 0 }}>{av.initials}</div>;
+  return <div style={{ width: size, height: size, borderRadius: "50%", background: av.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.38, fontWeight: 700, color: "#fff", flexShrink: 0 }}>{av.initials}</div>;
 }
 
 // ── FORMULARZ MECZU ───────────────────────────────────────────────────────────
@@ -107,53 +108,34 @@ export function TeamPicker({ onSave, onSkip }) {
                   <button type="button" className="picker-tile" key={name} onClick={() => setSel(name)} aria-pressed={sel === name}
                     style={{ background: sel === name ? "rgba(var(--accent-rgb),0.15)" : "rgba(var(--ink-rgb),0.04)", border: `1.5px solid ${sel === name ? "var(--accent)" : "rgba(var(--ink-rgb),0.08)"}`, borderRadius: "var(--r-md)", padding: "10px 6px", textAlign: "center", cursor: "pointer", transition: "all 0.18s" }}>
                     <img src={logo} alt={name} style={{ width: 36, height: 36, objectFit: "contain", display: "block", margin: "0 auto 5px" }} onError={e => { e.target.style.opacity = "0.2"; }} />
-                    <div style={{ fontSize: "var(--fs-xs)", color: sel === name ? "var(--accent-light)" : "rgba(var(--ink-rgb),0.5)", fontWeight: 600, lineHeight: 1.2 }}>{name}</div>
+                    <div style={{ fontSize: "var(--fs-xs)", color: sel === name ? "var(--accent-light)" : "var(--ink-2)", fontWeight: 600, lineHeight: 1.2 }}>{name}</div>
                   </button>
                 ))}
               </div>
             </div>
           ))}
         </div>
-        <button onClick={() => onSave(sel)} disabled={!sel} style={{ width: "100%", padding: 14, background: "linear-gradient(135deg,var(--accent-deep),var(--accent))", border: "none", borderRadius: "var(--r-md)", color: "var(--ink)", fontFamily: "inherit", fontSize: "var(--fs-base)", fontWeight: 700, cursor: sel ? "pointer" : "not-allowed", marginTop: 14, opacity: sel ? 1 : 0.35 }}>Zapisz wybór →</button>
+        <button onClick={() => onSave(sel)} disabled={!sel} style={{ width: "100%", padding: 14, background: "var(--accent)", border: "none", borderRadius: "var(--r-md)", color: "#fff", fontFamily: "inherit", fontSize: "var(--fs-base)", fontWeight: 700, cursor: sel ? "pointer" : "not-allowed", marginTop: 14, opacity: sel ? 1 : 0.35 }}>Zapisz klub</button>
         <button className="sheet-skip" onClick={onSkip}>Pomiń na razie</button>
       </div>
     </div>
   );
 }
 
-// ── TIP DISTRIBUTION ─────────────────────────────────────────────────────────
-// stats = { home, draw, away } — same liczby z bazy, bez informacji kto co wybrał
-// Zanim oddasz typ, widzisz tylko ile osób już typowało — rozkład 1/X/2 dopiero po Twoim typie,
+// ── TYPY EKIPY POD MECZEM ─────────────────────────────────────────────────────
+// stats = { home, draw, away }: same liczby z bazy, bez informacji, kto co wybrał.
+// Zanim oddasz typ, widzisz tylko, ile osób już typowało. Rozkład pokazujemy dopiero po Twoim typie,
 // żeby nikt nie kopiował większości.
-export function TipCount({ stats }) {
-  const total = stats ? stats.home + stats.draw + stats.away : 0;
-  if (total === 0) return null;
-  const who = total === 1 ? "osoba już typowała" : plural(total, "osoba już typowała", "osoby już typowały", "osób już typowało");
-  return <div className="tip-count">👥 {total} {who} · rozkład zobaczysz po swoim typie</div>;
-}
-
-export function TipDistribution({ stats }) {
-  const total = stats ? stats.home + stats.draw + stats.away : 0;
-  if (total === 0) return null;
-  const h = Math.round((stats.home / total) * 100);
-  const d = Math.round((stats.draw / total) * 100);
-  const a = 100 - h - d;
+export function CrewSplit({ stats, open }) {
+  const sh = tipShares(stats);
+  if (!sh) return null;
+  if (!open) return (
+    <div className="crew one">{sh.total} {sh.total === 1 ? "osoba już typowała" : plural(sh.total, "osoba już typowała", "osoby już typowały", "osób już typowało")}</div>
+  );
+  const best = Math.max(sh.home, sh.draw, sh.away);
   return (
-    <div className="dist">
-      <div className="dist-bar">
-        <div style={{ width: `${h}%`, background: "var(--win)", borderRadius: "var(--r-sm) 0 0 var(--r-sm)", transition: "width 0.4s" }} />
-        <div style={{ width: `${d}%`, background: "rgba(var(--ink-rgb),0.25)", transition: "width 0.4s" }} />
-        <div style={{ width: `${a}%`, background: "var(--loss)", borderRadius: "0 var(--r-sm) var(--r-sm) 0", transition: "width 0.4s" }} />
-      </div>
-      <div className="dist-legend">
-        {[["var(--win)","Gosp.",h],["rgba(var(--ink-rgb),0.5)","Remis",d],["var(--loss)","Gość",a]].map(([color,label,pct]) => (
-          <div className="dist-item" key={label}>
-            <div style={{ width: 7, height: 7, borderRadius: "50%", background: color, flexShrink: 0 }} />
-            <span className="dist-lbl">{label}</span>
-            <span style={{ fontSize: "var(--fs-xs)", fontWeight: 800, color }}>&nbsp;{pct}%</span>
-          </div>
-        ))}
-      </div>
+    <div className="crew" aria-label={`Ekipa: ${PICK_LABELS.home} ${sh.home}%, ${PICK_LABELS.draw} ${sh.draw}%, ${PICK_LABELS.away} ${sh.away}%`}>
+      {["home", "draw", "away"].map(k => <span key={k} className={sh[k] === best ? "top1" : ""}><i style={{ "--w": `${sh[k]}%` }} />{sh[k]}%</span>)}
     </div>
   );
 }
@@ -166,7 +148,7 @@ export function PollCard({ poll, options, votes, userId, onVote }) {
   return (
     <div className="poll">
       <div className="poll-head">
-        <span className="poll-tag">🗳️ ANKIETA</span>
+        <span className="poll-tag">Ankieta</span>
         <span className="poll-count">{totalVotes} {plural(totalVotes, "głos", "głosy", "głosów")}{closed ? " · Zamknięta" : ""}</span>
       </div>
       <div className="poll-body">
@@ -183,13 +165,13 @@ export function PollCard({ poll, options, votes, userId, onVote }) {
                 {showBar && <div style={{ position: "absolute", inset: 0, background: isMyVote ? "rgba(var(--poll-rgb),0.08)" : "rgba(var(--ink-rgb),0.03)", width: `${pct}%`, transition: "width 0.5s ease" }} />}
                 <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: "var(--fs-base)", fontWeight: isMyVote ? 700 : 500, color: isMyVote ? "var(--poll-light)" : "var(--ink)" }}>{isMyVote && "✓ "}{opt.label}</span>
-                  {showBar && <span style={{ fontSize: "var(--fs-sm)", fontWeight: 700, color: isMyVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.4)" }}>{pct}%</span>}
+                  {showBar && <span style={{ fontSize: "var(--fs-sm)", fontWeight: 700, color: isMyVote ? "var(--poll)" : "var(--ink-3)" }}>{pct}%</span>}
                 </div>
               </button>
             );
           })}
         </div>
-        <div style={{ marginTop: 10, fontSize: "var(--fs-sm)", color: myVote ? "var(--poll)" : "rgba(var(--ink-rgb),0.3)", fontWeight: myVote ? 600 : 400, textAlign: "center" }}>
+        <div style={{ marginTop: 10, fontSize: "var(--fs-sm)", color: myVote ? "var(--poll)" : "var(--ink-3)", fontWeight: myVote ? 600 : 400, textAlign: "center" }}>
           {myVote ? "Twoja opinia została zapisana ✓" : !closed ? "Zagłosuj — wyniki pojawią się po oddaniu głosu" : "Ankieta zamknięta"}
         </div>
       </div>
@@ -216,23 +198,6 @@ export function WithJoker({ on, lg = false, dim = false, children }) {
   return <span className={`jk-over ${lg ? "lg" : ""}`}>{children}<JokerCard dim={dim} /></span>;
 }
 
-// Wiersz „Twój typ” z przyciskiem jokera (joker = wynik jokerFor z lib)
-function TipRow({ match, tip, joker, style }) {
-  // Jokera kładzie się i przenosi z paska nad meczami (tryb wyboru), tu tylko informacja
-  const here = joker?.state === "here";
-  const base = parseFloat(match[`odds_${tip.pick}`]);
-  return (
-    <div className={`tipok jk-row ${here ? "on" : ""}`} style={here ? {} : style}>
-      <span className="jk-txt">
-        {here
-          ? <>✓ Typ: {PICK_LABELS[tip.pick]} z jokerem · {base.toFixed(2)} × {JOKER_MULT}
-              <small>Trafisz: <b>+{jokerWin(match, tip.pick).toFixed(2)}</b> · Pudło: <em>−{jokerLoss(match, tip.pick).toFixed(2)}</em> pkt</small></>
-          : <>✓ Typ: {PICK_LABELS[tip.pick]} · +{base.toFixed(2)} pkt</>}
-      </span>
-    </div>
-  );
-}
-
 // ── ODSŁONIĘTE TYPY (po rozpoczęciu meczu) ────────────────────────────────────
 export function PickReveal({ match, tips, profiles, userId }) {
   const matchTips = tips.filter(t => t.match_id === match.id);
@@ -244,17 +209,17 @@ export function PickReveal({ match, tips, profiles, userId }) {
   const tipped = new Set(matchTips.map(t => t.user_id));
   const missing = profiles.filter(p => !tipped.has(p.id));
   const finished = match.status === "finished";
-  const cols = [["home", "var(--win)"], ["draw", "rgba(var(--ink-rgb),0.6)"], ["away", "var(--loss)"]];
+  const cols = ["home", "draw", "away"];
 
   return (
     <>
       <div className="picks">
-        {cols.map(([pick, color]) => {
+        {cols.map(pick => {
           const list = byPick[pick];
           const isWin = finished && pick === match.result;
           return (
             <div key={pick} className={`pcol ${finished ? (isWin ? "win" : "lose") : ""}`}>
-              <h4 style={{ color }}>{PICK_LABELS[pick]}{isWin ? " ✓" : ""} · {list.length}</h4>
+              <h4>{PICK_LABELS[pick]}{isWin ? " ✓" : ""} · {list.length}</h4>
               {list.length === 0 ? <div className="pnone">—</div> : list.map(p => (
                 <div key={p.id} className={`pwho ${p.id === userId ? "me" : ""}`}>
                   <ClubAvatar favoriteTeam={p.favorite_team} name={p.name} size={18} />
@@ -271,8 +236,37 @@ export function PickReveal({ match, tips, profiles, userId }) {
   );
 }
 
-// ── KARTA NADCHODZĄCEGO MECZU ─────────────────────────────────────────────────
-// Sama wybiera wygląd: zwykła karta albo duża karta wyróżnionego klubu
+// ── NADCHODZĄCY MECZ: lewa połowa boiska, środek, prawa połowa ────────────────
+// Dotykasz drużyny, która wygra, albo środka przy remisie. Drugie dotknięcie cofa typ.
+const Tick = () => (
+  <svg className="tick" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
+function PickZones({ match, tip, lck, onTip, joker }) {
+  const jokerSide = joker?.state === "here" ? tip?.pick : null;   // na tej drużynie leży karta jokera
+  const time = match.match_time?.slice(0, 5);
+  const zone = (pick, cls, crest, name, label) => {
+    const sel = tip?.pick === pick;
+    return (
+      <button key={pick} className={`mz ${cls} ${sel ? "sel" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck} aria-pressed={sel}
+        aria-label={`${label}, kurs ${parseFloat(match[`odds_${pick}`]).toFixed(2)}`} title={sel && !lck ? "Dotknij ponownie, żeby cofnąć typ" : undefined}>
+        <span className={`c ${pick === "draw" ? "tm" : ""}`}><WithJoker on={jokerSide === pick}>{crest}</WithJoker></span>
+        <span className={`n ${name.length > 10 ? "lg" : ""}`}>{name}</span>
+        <span className="o"><small>{PICK_LABELS[pick]}</small>{parseFloat(match[`odds_${pick}`]).toFixed(2)}<OddsTrend match={match} pick={pick} /></span>
+        {sel && <Tick />}
+        {jokerSide === pick && <span className="jk-x">×{JOKER_MULT}</span>}
+      </button>
+    );
+  };
+  return (
+    <div className={`mzs ${lck ? "lck" : ""} ${tip ? `p-${tip.pick}` : ""}`}>
+      {zone("home", "h", <TeamLogo name={match.home} size={40} />, shortTeam(match.home), `Wygra ${match.home}`)}
+      {zone("draw", "x", <span>{time}</span>, "remis", "Remis")}
+      {zone("away", "a", <TeamLogo name={match.away} size={40} />, shortTeam(match.away), `Wygra ${match.away}`)}
+    </div>
+  );
+}
+
 export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, onLocked, joker = { state: "none" } }) {
   const lck = isMatchLocked(match);
   const featured = getFeaturedTeam(match, tip?.pick);
@@ -282,76 +276,41 @@ export function MatchCard({ match, tip, stats, tips, profiles, userId, onTip, on
 
   if (match.special) return <SpecialMatchCard match={match} tip={tip} stats={stats} tips={tips} profiles={profiles} userId={userId} onTip={onTip} lck={lck} />;
 
-  const bottom = (
-    <>
-      {lck && <div className="lck">⛔ Typowanie zamknięte</div>}
-      {tip || lck ? <TipDistribution stats={stats} /> : <TipCount stats={stats} />}
-      {lck && <PickReveal match={match} tips={tips} profiles={profiles} userId={userId} />}
-    </>
-  );
-
-  const jokerHere = joker.state === "here";
-  const jokerSide = jokerHere ? tip?.pick : null;   // home | draw | away — tu leży karta
-  if (featured) return <FeaturedMatchCard match={match} tip={tip} onTip={onTip} lck={lck} featured={featured} bottom={bottom} joker={joker} />;
-
+  const [ch, ca] = matchColors(match.home, match.away);
+  const jk = joker.state === "here" ? "jk" : "";
+  const shares = tip || lck ? tipShares(stats) : null;
+  const homeFt = FEATURED_TEAMS[match.home], awayFt = FEATURED_TEAMS[match.away];
   return (
-    <div className={`mc ${jokerHere ? "jk" : ""}`}>
-      <div className="mb2">
-        <div className="tms">
-          <div className="tm"><WithJoker on={jokerSide === "home"}><TeamLogo name={match.home} size={30} /></WithJoker><span className="tn">{match.home}</span></div>
-          <div className="vs-sep"><WithJoker on={jokerSide === "draw"}><span className="vs-time">{match.match_time?.slice(0, 5)}</span></WithJoker></div>
-          <div className="tm r"><WithJoker on={jokerSide === "away"}><TeamLogo name={match.away} size={30} /></WithJoker><span className="tn">{match.away}</span></div>
-        </div>
-        <div className="odds">
-          {["home", "draw", "away"].map(pick => (
-            <button key={pick} className={`odd ${tip?.pick === pick && !lck ? "sel" : ""} ${lck && tip?.pick !== pick ? "no" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck}
-              aria-pressed={tip?.pick === pick} title={tip?.pick === pick && !lck ? "Dotknij ponownie, żeby cofnąć typ" : undefined}>
-              <div className="ol">{PICK_LABELS[pick]}</div>
-              <div className="ov">{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
-              <OddsTrend match={match} pick={pick} />
-              {jokerHere && tip?.pick === pick && <span className="jk-x">×{JOKER_MULT}</span>}
-            </button>
-          ))}
-        </div>
-        {!lck && tip && <TipRow match={match} tip={tip} joker={joker} />}
-        {bottom}
+    <div className={`mrow ${jk}`} style={{ "--h": ch, "--a": ca, "--hi": inkOn(ch), "--ai": inkOn(ca) }}>
+      <div className={`duel ${tip ? `p-${tip.pick}` : ""} ${featured ? "feat" : ""}`}>
+        {featured && (
+          <div className="ph" aria-hidden="true">
+            {homeFt && awayFt ? <div><SplitPhotos homeFt={homeFt} awayFt={awayFt} /></div> : <div style={{ backgroundImage: `url('${FEATURED_TEAMS[featured].photo}')` }} />}
+          </div>
+        )}
+        <div className="cl" aria-hidden="true" />
+        <PickZones match={match} tip={tip} lck={lck} onTip={onTip} joker={joker} />
       </div>
+      {shares && (
+        <div className="crewb" title="Jak typuje ekipa">
+          <span>{shares.home}%</span>
+          <i><u style={{ width: `${shares.home}%`, background: ch }} /><u style={{ width: `${shares.draw}%` }} /><u style={{ width: `${shares.away}%`, background: ca }} /></i>
+          <span>{shares.away}%</span>
+        </div>
+      )}
+      {!shares && stats && tipShares(stats) && <div className="crew one">{tipShares(stats).total} {plural(tipShares(stats).total, "osoba już typowała", "osoby już typowały", "osób już typowało")}</div>}
+      {lck && <PickReveal match={match} tips={tips} profiles={profiles} userId={userId} />}
     </div>
   );
-}
-
-// Jedna strona meczu na dużej karcie. Gospodarz: herb → nazwa. Gość: nazwa → herb.
-// highlight = drużyna podświetlona w barwach z ft (przy remisie obie, każda w swoich).
-function FeaturedSide({ team, highlight, ft, nameFirst, compact, joker }) {
-  const size = highlight ? 44 : 40;
-  // Nazwy wielowyrazowe w dwóch liniach: pierwszy wyraz u góry, reszta pod spodem (np. REAL / MADRID)
-  const [first, ...rest] = team.toUpperCase().split(" ");
-  const lines = rest.length ? [first, rest.join(" ")] : [first];
-  const longest = Math.max(...lines.map(s => s.length));
-  const fontSize = longest > 10 ? 18 : compact ? 21 : highlight ? 24 : 20;
-  const logo = (
-    <img src={TEAM_LOGOS[team]} alt={team}
-      style={{ width: size, height: size, objectFit: "contain", flexShrink: 0, filter: highlight ? `drop-shadow(0 2px 10px rgba(${ft.colorRgb},0.6))` : "drop-shadow(0 2px 6px rgba(0,0,0,0.5))" }} />
-  );
-  const name = (
-    <span style={{ display: "flex", flexDirection: "column", alignItems: nameFirst ? "flex-end" : "flex-start", minWidth: 0,
-      fontFamily: "'Bebas Neue',sans-serif", fontSize, lineHeight: 1, color: highlight ? ft.textColor : "var(--ink)", letterSpacing: 0.5,
-      textShadow: highlight ? `0 0 20px rgba(${ft.colorRgb},0.5)` : "none", textAlign: nameFirst ? "right" : "left" }}>
-      {lines.map(line => <span key={line} style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{line}</span>)}
-    </span>
-  );
-  const crest = <WithJoker on={joker} lg>{logo}</WithJoker>;
-  return <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>{nameFirst ? <>{name}{crest}</> : <>{crest}{name}</>}</div>;
 }
 
 // Remis przy dwóch klubach ze zdjęciem: karta podzielona po skosie.
 // Każde zdjęcie ma własną połówkę (58% szerokości, nachodzą na siebie pod skosem) i jest w niej wyśrodkowane.
 const DRAW_ACCENT = { color: "#e9eef2", colorRgb: "220,225,230", textColor: "#ffffff", bgDark: "#141413" };
-// Przed wytypowaniem karta jest neutralna: zdjęcie w szarości, bez barw klubu. Barwy pojawiają się po wyborze typu.
-const NEUTRAL_ACCENT = { color: "rgba(233,239,230,0.14)", colorRgb: "233,239,230", textColor: "var(--ink)", bgDark: "#111b16" };
+const NEUTRAL_ACCENT = { color: "rgba(233,239,230,0.14)", colorRgb: "233,239,230", textColor: "var(--ink)", bgDark: "#111b16" };   // przed typem: bez barw klubu
 
 function SplitPhotos({ homeFt, awayFt }) {
-  const layer = { position: "absolute", top: 0, bottom: 0, width: "58%", backgroundSize: "cover", filter: "brightness(0.45) saturate(1.3)" };
+  const layer = { position: "absolute", top: 0, bottom: 0, width: "58%", backgroundSize: "cover", filter: "brightness(0.8) saturate(1.2)" };
   return (
     <>
       <div style={{ ...layer, left: 0, backgroundImage: `url('${homeFt.photo}')`, backgroundPosition: "43% center", clipPath: "polygon(0 0, 100% 0, 72.41% 100%, 0 100%)" }} />
@@ -360,70 +319,6 @@ function SplitPhotos({ homeFt, awayFt }) {
         <line x1="58" y1="0" x2="42" y2="100" stroke="rgba(255,255,255,0.7)" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
       </svg>
     </>
-  );
-}
-
-function FeaturedMatchCard({ match, tip, onTip, lck, featured, bottom, joker }) {
-  const jokerHere = joker?.state === "here";
-  const jokerSide = jokerHere ? tip?.pick : null;
-  const homeFt = FEATURED_TEAMS[match.home], awayFt = FEATURED_TEAMS[match.away];
-  const split = tip?.pick === "draw" && !!homeFt && !!awayFt;
-  const neutral = !tip;
-  const photoFt = FEATURED_TEAMS[featured];
-  const ft = split ? DRAW_ACCENT : neutral ? NEUTRAL_ACCENT : photoFt;
-
-  // Ramka: przy remisie przejście z barw gospodarza w barwy gości
-  const outer = split
-    ? { borderRadius: 24, padding: 2, marginBottom: 12, background: `linear-gradient(90deg, ${homeFt.color}, ${awayFt.color})`, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" }
-    : neutral
-      ? { borderRadius: 24, marginBottom: 12, boxShadow: `0 0 0 1px ${ft.color}, 0 12px 40px rgba(0,0,0,0.3)` }
-      : { borderRadius: 24, marginBottom: 12, boxShadow: `0 0 0 2px ${ft.color}, 0 12px 40px rgba(${ft.colorRgb},0.25)` };
-
-  return (
-    <div style={outer}>
-      <div style={{ borderRadius: "var(--r-lg)", overflow: "hidden", background: ft.bgDark }}>
-        <div style={{ position: "relative", height: 160, overflow: "hidden" }}>
-          {split ? <SplitPhotos homeFt={homeFt} awayFt={awayFt} /> : (
-            <div style={{ position: "absolute", inset: 0, backgroundImage: `url('${photoFt.photo}')`, backgroundSize: "cover", backgroundPosition: "center",
-              filter: neutral ? "brightness(0.42) grayscale(1)" : "brightness(0.45) saturate(1.3)", transition: "filter 0.4s" }} />
-          )}
-          <div style={{ position: "absolute", inset: 0, background: split
-            ? `linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(10,10,10,0.55) 60%, ${ft.bgDark} 100%)`
-            : `linear-gradient(180deg, rgba(${ft.colorRgb},${neutral ? 0.03 : 0.12}) 0%, rgba(var(--bg-rgb),0.3) 50%, ${ft.bgDark} 100%)` }} />
-          <div style={{ position: "absolute", bottom: 12, left: 14, right: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <FeaturedSide team={match.home} highlight={!neutral && (split || match.home === featured)} ft={split ? homeFt : ft} compact={split} joker={jokerSide === "home"} />
-            <WithJoker on={jokerSide === "draw"} lg>
-            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, flexShrink: 0 }}>
-              <span className="fm-time">{match.match_time?.slice(0, 5)}</span>
-              {split && <span className="fm-x">X</span>}
-            </span>
-            </WithJoker>
-            <FeaturedSide team={match.away} highlight={!neutral && (split || match.away === featured)} ft={split ? awayFt : ft} nameFirst compact={split} joker={jokerSide === "away"} />
-          </div>
-        </div>
-        <div style={{ background: ft.bgDark, padding: 14 }}>
-          <div className="odds">
-            {["home", "draw", "away"].map(pick => {
-              const isSel = tip?.pick === pick && !lck;
-              return (
-                <button key={pick} className={`odd ${lck && tip?.pick !== pick ? "no" : ""}`} onClick={() => onTip(match.id, pick)} disabled={lck} aria-pressed={tip?.pick === pick}
-                  style={isSel ? { background: `rgba(${ft.colorRgb},0.15)`, borderColor: ft.color } : {}}>
-                  <div className="ol" style={isSel ? { color: ft.textColor } : {}}>{PICK_LABELS[pick]}</div>
-                  <div className="ov" style={isSel ? { color: ft.textColor } : {}}>{parseFloat(match[`odds_${pick}`]).toFixed(2)}</div>
-                  <OddsTrend match={match} pick={pick} />
-                  {jokerHere && tip?.pick === pick && <span className="jk-x">×{JOKER_MULT}</span>}
-                </button>
-              );
-            })}
-          </div>
-          {!lck && tip && (
-            <TipRow match={match} tip={tip} joker={joker}
-              style={{ background: `rgba(${ft.colorRgb},0.1)`, borderColor: `rgba(${ft.colorRgb},0.3)`, color: ft.textColor }} />
-          )}
-          {bottom}
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -496,7 +391,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
     const missingP = profiles.filter(p => !rows.some(r => r.p.id === p.id));
     const final = match.score_home != null ? `${match.score_home}:${match.score_away}` : PICK_LABELS[match.result];
     return (
-      <div className="sp" style={frame}>
+      <div className="sp night" style={frame}>
         <div className="sp-head">
           {art}
           <div className="sp-head-in">
@@ -512,7 +407,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
         {rows.map(({ t, p }) => (
           <div key={p.id} className={`${rowsCls} ${kind(t)}`}>
             <ClubAvatar favoriteTeam={p.favorite_team} name={p.name} size={24} />
-            <span className="n">{p.name}{p.id === userId && <span className="lbme ml6">TY</span>}</span>
+            <span className="n">{p.name}{p.id === userId && <span className="lbme ml6">Ty</span>}</span>
             <span className="p">{predLabel(t)}</span>
             {finished && <span className="k"><b>{(t.points || 0).toFixed(2)} pkt</b><small>{label(t)}</small></span>}
           </div>
@@ -538,7 +433,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
   const set = side => v => setPred(prev => ({ ...(prev || ZERO), [side]: v }));
 
   return (
-    <div className="sp" style={frame}>
+    <div className="sp night" style={frame}>
       {art}
       <div className="sp-in">
         <div className="sp-top">
@@ -577,7 +472,7 @@ export function SpecialMatchCard({ match, tip, stats, tips, profiles, userId, on
           <div className="sp-pts">Dokładny wynik: <b>{(odds * SPECIAL_EXACT_MULT).toFixed(2)} pkt</b> · {pick === "draw" ? "sam remis" : "sam zwycięzca"}: {odds.toFixed(2)} pkt<br />Zmiana: dotknij wyniku lub kursu · typy innych o {time}</div>
         )}
         {/* Rozkład głosów 1/X/2 — jak na zwykłych kartach (z wpisanego wyniku wynika 1, X albo 2) */}
-        <div className="sp-dist">{tip || lck ? <TipDistribution stats={stats} /> : <TipCount stats={stats} />}</div>
+        <div className="sp-dist">{tip || lck ? <CrewSplit stats={stats} open /> : <CrewSplit stats={stats} />}</div>
       </div>
     </div>
   );
@@ -659,7 +554,7 @@ export function NickEditor({ profile, profiles, onSave }) {
   );
 }
 
-// ── ZMIANA HASŁA (Więcej → Zmiana hasła) ─────────────────────────────────────
+// ── ZMIANA HASŁA (Ty → Zmiana hasła) ─────────────────────────────────────
 export function PasswordEditor({ email }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

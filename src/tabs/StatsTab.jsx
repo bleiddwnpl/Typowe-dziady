@@ -9,11 +9,11 @@ const verdict = s => {
   return "Tak samo dobrze z faworytami i niespodziankami.";
 };
 
-function SplitBar({ icon, label, correct, total, value, color }) {
+function SplitBar({ label, correct, total, value, color }) {
   return (
     <div>
       <div className="st-split-row">
-        <span>{icon} {label}</span>
+        <span>{label}</span>
         <span>{value == null ? "—" : `${value}% · ${correct} z ${total}`}</span>
       </div>
       <div className="st-bar"><div style={{ width: `${value || 0}%`, background: color }} /></div>
@@ -52,7 +52,7 @@ export default function StatsTab({ profiles, tips, matches, leagues, userId }) {
 
       {!me || me.settled === 0 ? (
         <div className="empty">
-          <div className="ei">📊</div>
+          
           <div className="et">Brak rozstrzygniętych typów</div>
           <div className="es">Statystyki pojawią się po pierwszym zakończonym meczu, który wytypowałeś.</div>
         </div>
@@ -76,17 +76,17 @@ export default function StatsTab({ profiles, tips, matches, leagues, userId }) {
           <div className="st-card">
             <div className="sh mb10">Faworyci czy niespodzianki?</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <SplitBar icon="🛡️" label="Na faworyta" correct={me.favCorrect} total={me.favTotal} value={me.favPct} color="var(--win)" />
-              <SplitBar icon="💥" label="Na niespodziankę" correct={me.upsCorrect} total={me.upsTotal} value={me.upsPct} color="var(--warn)" />
+              <SplitBar label="Na faworyta" correct={me.favCorrect} total={me.favTotal} value={me.favPct} color="var(--win)" />
+              <SplitBar label="Na niespodziankę" correct={me.upsCorrect} total={me.upsTotal} value={me.upsPct} color="var(--warn)" />
             </div>
             <div className="st-verdict">{verdict(me)}</div>
           </div>
 
           <div className="st-grid">
-            <div className="st-tile"><div className="t">🔥 Najdłuższa seria</div><div className="v">{me.longestStreak}</div><div className="d">{plural(me.longestStreak, "trafienie", "trafienia", "trafień")} z rzędu</div></div>
-            <div className="st-tile"><div className="t">▶️ Obecna seria</div><div className="v">{me.currentStreak}</div><div className="d">{plural(me.currentStreak, "trafienie", "trafienia", "trafień")} z rzędu</div></div>
-            <div className="st-tile"><div className="t">🎯 Najwyższy kurs</div><div className="v">{me.bestOdds ? me.bestOdds.odds.toFixed(2) : "—"}</div><div className="d">{me.bestOdds?.detail || "brak trafień"}</div></div>
-            <div className="st-tile"><div className="t">📈 Śr. trafiony kurs</div><div className="v">{me.avgOdds ? me.avgOdds.toFixed(2) : "—"}</div><div className="d">im wyżej, tym odważniej</div></div>
+            <div className="st-tile"><div className="t">Najdłuższa seria</div><div className="v">{me.longestStreak}</div><div className="d">{plural(me.longestStreak, "trafienie", "trafienia", "trafień")} z rzędu</div></div>
+            <div className="st-tile"><div className="t">Obecna seria</div><div className="v">{me.currentStreak}</div><div className="d">{plural(me.currentStreak, "trafienie", "trafienia", "trafień")} z rzędu</div></div>
+            <div className="st-tile"><div className="t">Najwyższy kurs</div><div className="v">{me.bestOdds ? me.bestOdds.odds.toFixed(2) : "—"}</div><div className="d">{me.bestOdds?.detail || "brak trafień"}</div></div>
+            <div className="st-tile"><div className="t">Śr. trafiony kurs</div><div className="v">{me.avgOdds ? me.avgOdds.toFixed(2) : "—"}</div><div className="d">im wyżej, tym odważniej</div></div>
           </div>
         </>
       )}
@@ -100,7 +100,7 @@ export default function StatsTab({ profiles, tips, matches, leagues, userId }) {
               <div className="min0">
                 <div className="n">
                   {r.people.map(p => p.name).join(", ")}
-                  {r.people.some(p => p.id === userId) && <span className="lbme ml6">TY</span>}
+                  {r.people.some(p => p.id === userId) && <span className="lbme ml6">Ty</span>}
                 </div>
                 <div className="w">{r.label}{r.hint ? ` · ${r.hint}` : ""}</div>
               </div>

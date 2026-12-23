@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { buildPlayerStats, plural } from "../lib";
 import { ClubAvatar, useSheetClose } from "../components";
+import { Eleven } from "../Shoot";
 
 const pctFmt = v => `${v}%`;
 const oddsFmt = v => v.toFixed(2);
@@ -83,59 +84,46 @@ function CompareSheet({ other, me, finished, tips, scopeText, onClose }) {
 // ── ZAKŁADKA TABELA ───────────────────────────────────────────────────────────
 // Strzałka zmiany miejsca pod numerem pozycji
 function Delta({ d }) {
-  if (d > 0) return <small className="tb-up">▲{d}</small>;
-  if (d < 0) return <small className="tb-down">▼{-d}</small>;
-  return <small className="tb-same">–</small>;
+  if (d > 0) return <small className="up">▲{d}</small>;
+  if (d < 0) return <small className="dn">▼{-d}</small>;
+  return null;
 }
+const gap = (a, b) => (a.points - b.points).toFixed(2);
 
-// ── ZAKŁADKA TABELA — jak tablica wyników ─────────────────────────────────────
-export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, activeLg, finished, tips, scope, onScope }) {
+export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, finished, tips, scope }) {
   const [selected, setSelected] = useState(null);
-  const me = lb.find(u => u.id === userId);
-  const open = u => setSelected(u);
+  const pos = lb.findIndex(u => u.id === userId);
+  const me = lb[pos];
   const all = scope === "all";
+  const above = pos > 0 ? lb[pos - 1] : null;
 
   return (
     <>
-      {/* Przełącznik: tabela ogólna (główne nagrody) albo wybrana liga */}
-      <div className="lb-scope" role="tablist">
-        <button role="tab" aria-selected={all} className={all ? "on" : ""} onClick={() => onScope("all")}>Wszystkie ligi</button>
-        <button role="tab" aria-selected={!all} className={!all ? "on" : ""} onClick={() => onScope("league")}>{activeLg?.name || "Liga"}</button>
-      </div>
-      <div className="sh">{all ? "Klasyfikacja ogólna" : `Klasyfikacja — ${activeLg?.name || ""}`}</div>
-      {lb.length === 0 && <div className="empty"><div className="ei">🏆</div><div className="et">Brak uczestników</div></div>}
-      {lb.length > 0 && (
-        <div className="lb-note">
-          {all ? "Suma punktów ze wszystkich lig — o to gramy o główne nagrody · " : ""}
-          {rankChanges ? `Zmiany pozycji ${rankChanges.label} · ` : ""}Dotknij gracza, żeby porównać się z nim
-        </div>
+      {lb.length === 0 && <div className="empty"><div className="et">Brak uczestników</div></div>}
+      {lb.length > 1 && <Eleven lb={lb} userId={userId} onPick={setSelected} />}
+      {me && lb.length > 1 && (
+        <p className="xi-note"><b>{above ? `${above.name} ma o ${gap(above, me)} pkt więcej od Ciebie.` : "Prowadzisz."}</b> Ostatni stoi na bramce.</p>
       )}
 
-      <div className="tb-list">
+      <div className="tb">
         {lb.map((u, i) => (
-          <div key={u.id} className={`tb-row ${u.id === userId ? "me" : ""} ${i === 0 ? "lead" : ""}`}
-            onClick={() => open(u)} role="button" tabIndex={0}
-            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(u); } }}>
-            <div className={`tb-pos ${i < 3 ? `g${i + 1}` : ""}`}>
-              {i + 1}
-              {rankChanges && <Delta d={rankChanges.changes[u.id]} />}
-            </div>
-            <ClubAvatar favoriteTeam={u.favorite_team} name={u.name} size={32} />
-            <div className="min0">
-              <div className="tb-nm">
-                {u.name}
-                {u.id === userId && <span className="ty">Ty</span>}
-                {roundStars[u.id] > 0 && <span className="st">★{roundStars[u.id]}</span>}
-              </div>
-              <div className="tb-sub">
-                {u.correct} {plural(u.correct, "trafiony", "trafione", "trafionych")}, bilans{" "}
-                <span className={u.balance >= 0 ? "plus" : "minus"}>{u.balance >= 0 ? "+" : "−"}{Math.abs(u.balance).toFixed(0)} zł</span>
-              </div>
-            </div>
-            <div className="tb-pts">{u.points.toFixed(2)}</div>
-          </div>
+          <button key={u.id} className={`tbr ${u.id === userId ? "me" : ""}`} onClick={() => setSelected(u)}>
+            <span className={`p ${i < 3 ? `g${i + 1}` : ""}`}>{i + 1}{rankChanges && <Delta d={rankChanges.changes[u.id]} />}</span>
+            <ClubAvatar favoriteTeam={u.favorite_team} name={u.name} size={38} />
+            <span className="min0">
+              <span className="n"><span className={u.name.length > 14 ? "long" : ""}>{u.name}</span>{u.id === userId && <span className="ty">Ty</span>}</span>
+              <div className="d">{u.correct} {plural(u.correct, "trafiony", "trafione", "trafionych")}{roundStars[u.id] > 0 && <> · <em>★ {roundStars[u.id]}</em></>}</div>
+            </span>
+            <span className="v">{u.points.toFixed(2)}<small>{u.balance >= 0 ? "+" : "−"}{Math.abs(u.balance).toFixed(0)} zł</small></span>
+          </button>
         ))}
       </div>
+      {lb.length > 0 && (
+        <div className="tb-foot">
+          Dotknij gracza, żeby porównać się z nim.{all ? " Suma ze wszystkich lig decyduje o głównych nagrodach." : ""}
+          {" "}Pod punktami bilans, gdyby na każdy typ stawiać tyle samo.{rankChanges ? ` Strzałki: zmiana pozycji ${rankChanges.label}.` : ""}
+        </div>
+      )}
 
       {selected && <CompareSheet other={selected} me={me} finished={finished} tips={tips} scopeText={all ? "we wszystkich ligach" : "w tej lidze"} onClose={() => setSelected(null)} />}
     </>
