@@ -114,14 +114,14 @@ export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, fi
               <span className="n"><span className={u.name.length > 14 ? "long" : ""}>{u.name}</span>{u.id === userId && <span className="ty">Ty</span>}</span>
               <div className="d">{u.correct} {plural(u.correct, "trafiony", "trafione", "trafionych")}{roundStars[u.id] > 0 && <> · <em>★ {roundStars[u.id]}</em></>}</div>
             </span>
-            <span className="v">{u.points.toFixed(2)}<small>{u.balance >= 0 ? "+" : "−"}{Math.abs(u.balance).toFixed(0)} zł</small></span>
+            <span className="v">{u.points.toFixed(2)}<small className={u.balance >= 0 ? "plus" : "minus"}>{u.balance >= 0 ? "+" : "−"}{Math.abs(u.balance).toFixed(0)} zł</small></span>
           </button>
         ))}
       </div>
       {lb.length > 0 && (
         <div className="tb-foot">
           Dotknij gracza, żeby porównać się z nim.{all ? " Suma ze wszystkich lig decyduje o głównych nagrodach." : ""}
-          {" "}Pod punktami bilans, gdyby na każdy typ stawiać tyle samo.{rankChanges ? ` Strzałki: zmiana pozycji ${rankChanges.label}.` : ""}
+          {rankChanges ? ` Strzałki: zmiana pozycji ${rankChanges.label}.` : ""}
         </div>
       )}
 

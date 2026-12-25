@@ -143,8 +143,9 @@ button { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
 .tbr .n .ty { flex-shrink:0; padding:1px 7px; border-radius:7px; background:var(--accent); color:#fff; font-size:11.5px; font-weight:700; }
 .tbr .d { margin-top:1px; font-size:var(--fs-sm); color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tbr .d em { font-style:normal; font-weight:650; color:var(--gold-ink); }
-.tbr .v { text-align:right; font-size:var(--fs-lg); font-weight:720; }
-.tbr .v small { display:block; margin-top:1px; font-size:var(--fs-sm); font-weight:500; color:var(--ink-3); }
+.tbr .v { text-align:right; font-size:var(--fs-lg); font-weight:720; white-space:nowrap; }
+.tbr .v small { display:block; margin-top:1px; font-size:var(--fs-sm); font-weight:620; }
+.tbr .v .plus { color:var(--win); } .tbr .v .minus { color:var(--loss); }
 .tb-foot { margin:10px var(--inset) 0; font-size:var(--fs-sm); line-height:1.5; color:var(--ink-3); }
 
 /* ── KUPONY ── */

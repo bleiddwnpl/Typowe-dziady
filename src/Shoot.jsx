@@ -172,7 +172,7 @@ export function StadiumBackdrop() {
 }
 
 // ── JEDENASTKA: tabela na boisku. Lider z przodu, ostatni stoi na bramce ─────
-const ROWS_Y = [0.984, 0.855, 0.662, 0.52];
+const ROWS_Y = [0.984, 0.868, 0.662, 0.52];
 export function Eleven({ lb, userId, onPick }) {
   const canvas = useRef(null);
   useEffect(() => {
