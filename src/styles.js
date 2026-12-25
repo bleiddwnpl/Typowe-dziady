@@ -358,8 +358,8 @@ button:focus-visible, [role="button"]:focus-visible { outline:2px solid var(--ac
 
 /* TABELA — jak tablica wyników */
 .tb-list { border-bottom:1px solid rgba(var(--ink-rgb),0.08); }
-.tb-row { display:grid; grid-template-columns:38px 32px 1fr auto; align-items:center; gap:10px; padding:12px 2px; border-top:1px solid rgba(var(--ink-rgb),0.08); cursor:pointer; }
-.tb-row.me { background:linear-gradient(90deg, rgba(var(--accent-rgb),0.16), transparent 75%); margin:0 -14px; padding-left:16px; padding-right:16px; border-left:2px solid var(--accent); }
+.tb-row { display:grid; grid-template-columns:38px 32px minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px 2px; border-top:1px solid rgba(var(--ink-rgb),0.08); cursor:pointer; }
+.tb-row.me { background:linear-gradient(90deg, rgba(var(--accent-rgb),0.16), transparent 75%); margin:0 calc(-1 * var(--gutter)); padding-left:var(--gutter); padding-right:calc(var(--gutter) + 2px); border-left:2px solid var(--accent); }
 .tb-pos { font-family:'Bebas Neue',sans-serif; font-size:var(--fs-2xl); line-height:0.9; text-align:center; color:rgba(var(--ink-rgb),0.45); }
 .tb-pos small { display:block; font-family:'Inter',sans-serif; font-weight:700; font-size:var(--fs-xs); margin-top:3px; }
 .tb-pos.g1 { color:var(--medal-1); } .tb-pos.g2 { color:var(--medal-2); } .tb-pos.g3 { color:var(--medal-3); }
@@ -368,8 +368,10 @@ button:focus-visible, [role="button"]:focus-visible { outline:2px solid var(--ac
 .tb-nm .ty { font-size:var(--fs-sm); color:var(--accent-light); font-weight:700; margin-left:5px; }
 .tb-nm .st { color:var(--gold); font-size:var(--fs-md); font-weight:700; margin-left:6px; }
 .tb-sub { font-size:var(--fs-md); color:rgba(var(--ink-rgb),0.45); margin-top:2px; }
-.tb-sub .plus { color:var(--win); } .tb-sub .minus { color:var(--loss); }
 .tb-pts { font-family:'Bebas Neue',sans-serif; font-size:var(--fs-2xl); letter-spacing:0.5px; text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
+.tb-pts { line-height:1; white-space:nowrap; }
+.tb-pts small { display:block; margin-top:4px; font-family:'Inter',sans-serif; font-size:var(--fs-md); font-weight:600; letter-spacing:0; }
+.tb-pts .plus { color:var(--win); } .tb-pts .minus { color:var(--loss); }
 .tb-row.lead .tb-pts { color:var(--accent-light); }
 
 /* TŁO: murawa nocą ze światłem reflektorów u góry */

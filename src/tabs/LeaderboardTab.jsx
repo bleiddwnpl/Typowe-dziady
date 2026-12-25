@@ -127,12 +127,12 @@ export default function LeaderboardTab({ lb, roundStars, rankChanges, userId, ac
                 {u.id === userId && <span className="ty">Ty</span>}
                 {roundStars[u.id] > 0 && <span className="st">★{roundStars[u.id]}</span>}
               </div>
-              <div className="tb-sub">
-                {u.correct} {plural(u.correct, "trafiony", "trafione", "trafionych")}, bilans{" "}
-                <span className={u.balance >= 0 ? "plus" : "minus"}>{u.balance >= 0 ? "+" : "−"}{Math.abs(u.balance).toFixed(0)} zł</span>
-              </div>
+              <div className="tb-sub">{u.correct} {plural(u.correct, "trafiony", "trafione", "trafionych")}</div>
             </div>
-            <div className="tb-pts">{u.points.toFixed(2)}</div>
+            <div className="tb-pts">
+              {u.points.toFixed(2)}
+              <small className={u.balance >= 0 ? "plus" : "minus"}>{u.balance >= 0 ? "+" : "−"}{Math.abs(u.balance).toFixed(0)} zł</small>
+            </div>
           </div>
         ))}
       </div>
